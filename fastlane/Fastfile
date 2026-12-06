@@ -120,7 +120,10 @@ platform :ios do
   lane :release do
     # match(type: "appstore")
 
-    ENV['FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD'] = ??? # add it here from 1P but don't commit it
+    # Get it from 1Password and pass it in the environment; don't commit it.
+    unless ENV['FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD']
+      UI.user_error!("Set FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD (from 1Password) before running this lane.")
+    end
 
     # https://github.com/fastlane/fastlane/issues/22193
     ENV["SPACESHIP_SCREENSHOT_UPLOAD_TIMEOUT"] = "1"

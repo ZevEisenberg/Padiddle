@@ -1,4 +1,4 @@
-import ComposableArchitecture1
+import ComposableArchitecture
 import Testing
 
 @testable import PadiddleCore
@@ -48,7 +48,7 @@ struct DeviceMotionTests {
 
     #expect(startMotionCallCount.value == 1) // no change
 
-    try await clock.checkSuspension()
+    try clock.checkSleeps()
   }
 
   @Test
@@ -99,7 +99,7 @@ struct DeviceMotionTests {
     store.send(.stop)
     #expect(stopMotionCallCount == 1)
 
-    try await clock.checkSuspension()
+    try clock.checkSleeps()
   }
 
   /// A second `.start` (the app sends one per `screenChanged`) used to register a task under the
@@ -149,6 +149,6 @@ struct DeviceMotionTests {
 
     store.send(.stop)
 
-    try await clock.checkSuspension()
+    try clock.checkSleeps()
   }
 }

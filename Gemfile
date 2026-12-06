@@ -10,9 +10,3 @@ source "https://rubygems.org"
 # 8. x bundle install
 
 gem 'fastlane'
-
-# required by fastlane
-gem 'abbrev'
-gem 'benchmark'
-gem 'nkf'
-gem 'ostruct'

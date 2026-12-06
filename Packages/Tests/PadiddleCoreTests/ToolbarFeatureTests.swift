@@ -1,4 +1,4 @@
-import ComposableArchitecture1
+import ComposableArchitecture
 import Models
 import Testing
 
@@ -12,7 +12,7 @@ struct ToolbarFeatureTests {
     @Shared(.colorGenerator) var colorGenerator = .tangerine
 
     let clock = TestClock()
-    try TestExhaustivity.$current.withValue(.off) {
+    try withExhaustivity(.none) {
       let store = withDependencies {
         $0.continuousClock = clock
       } operation: {

@@ -24,7 +24,7 @@ let package = Package(
     ),
     .package(
       url: "https://github.com/pointfreeco/swift-dependencies",
-      exact: "1.17.1"
+      branch: "clocks-2" // matches TCA26's requirement
     ),
     .package(
       url: "https://github.com/pointfreeco/swift-identified-collections",
@@ -32,16 +32,16 @@ let package = Package(
     ),
     .package(
       url: "https://github.com/pointfreeco/swift-issue-reporting",
-      exact: "2.1.0"
+      exact: "2.1.2"
     ),
     .package(
       url: "https://github.com/pointfreeco/swift-snapshot-testing",
-      exact: "1.19.5"
+      exact: "1.19.7"
     ),
     .package(
       url: "https://github.com/pointfreeco/TCA26",
       branch: "main",
-      traits: ["Dependencies"]
+      traits: ["ComposableArchitecture1"]
     ),
   ],
   targets: [
@@ -60,7 +60,7 @@ let package = Package(
       dependencies: [
         .algorithms,
         .models,
-        .tca1,
+        .tca,
         .utilities,
       ],
       resources: [
@@ -70,7 +70,7 @@ let package = Package(
     .target(
       name: "Utilities",
       dependencies: [
-        .tca1,
+        .tca,
       ]
     ),
     .testTarget(
@@ -129,6 +129,4 @@ extension Target.Dependency {
   static let numerics: Self = .product(name: "RealModule", package: "swift-numerics")
   static let snapshotTesting: Self = .product(name: "SnapshotTesting", package: "swift-snapshot-testing")
   static let tca: Self = .product(name: "ComposableArchitecture", package: "TCA26")
-  static let tca1: Self = .product(name: "ComposableArchitecture1", package: "TCA26")
-  static let tca2: Self = .product(name: "ComposableArchitecture2", package: "TCA26")
 }

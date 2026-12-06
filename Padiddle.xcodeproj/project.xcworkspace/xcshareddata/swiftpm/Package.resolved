@@ -1,5 +1,5 @@
 {
-  "originHash" : "eaa71c4d2ce1f20e34d998a235dce339ffbc09e9b73aeb1d19674392ea6b8656",
+  "originHash" : "16283f48e8fe7c0efe349d897d7e980d258fdae038fb93de409b7db6999f180e",
   "pins" : [
     {
       "identity" : "combine-schedulers",
@@ -34,7 +34,7 @@
       "location" : "https://github.com/pointfreeco/swift-case-paths",
       "state" : {
         "branch" : "protocol-case-paths",
-        "revision" : "f59f046b554f5346255d74dd8a2fe1959e9f3264"
+        "revision" : "2d9c85a93542e1007221da684b73aeae986a2e2a"
       }
     },
     {
@@ -43,7 +43,7 @@
       "location" : "https://github.com/pointfreeco/swift-clocks",
       "state" : {
         "branch" : "clocks-2",
-        "revision" : "77abbdd51dc05c719d5a758572e18f3643f546b7"
+        "revision" : "95b85f546174926f0f8f83083ae937da3c6f06a3"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections",
       "state" : {
-        "revision" : "a0cb0954ecb21e4e31b0070e6ed5674e8556685a",
-        "version" : "1.6.0"
+        "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
+        "version" : "1.7.7"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-concurrency-extras",
       "state" : {
-        "revision" : "5fa253428866f2360c3754e88537f700ed2656b5",
-        "version" : "1.4.1"
+        "revision" : "8a4260f7373493435bd21194585c95b72bfdd401",
+        "version" : "1.4.3"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-debug-snapshots",
       "state" : {
-        "revision" : "71487e2005dc2b0fd7e3d71568626845417ac7ef",
-        "version" : "0.5.0"
+        "revision" : "f70e9e50527451c9e80103e0c0e4625c17e309bd",
+        "version" : "0.5.3"
       }
     },
     {
@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-dependencies",
       "state" : {
-        "revision" : "b476cc5761057d8d857de063fe7ac8daecf5c06b",
-        "version" : "1.17.1"
+        "branch" : "clocks-2",
+        "revision" : "50c6b3a2d35a512802c6717a8781f48dd039ebda"
       }
     },
     {
@@ -105,8 +105,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-issue-reporting",
       "state" : {
-        "revision" : "71c7c9a761d1ca6ed4ccb6ced040fe1c1a39e8e7",
-        "version" : "2.1.0"
+        "revision" : "b23bb4493c439d3e05152bc167014235ba3d47fc",
+        "version" : "2.1.2"
       }
     },
     {
@@ -115,13 +115,13 @@
       "location" : "https://github.com/pointfreeco/swift-navigation",
       "state" : {
         "branch" : "case-paths-2",
-        "revision" : "c4344194c0f9abace6782c349bab48f513ade8e4"
+        "revision" : "f3a16a9d9bd9a9a87304c3fff6959fa8d452c73b"
       }
     },
     {
       "identity" : "swift-numerics",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-numerics.git",
+      "location" : "https://github.com/apple/swift-numerics",
       "state" : {
         "revision" : "0c0290ff6b24942dadb83a929ffaaa1481df04a2",
         "version" : "1.1.1"
@@ -132,8 +132,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/FelixHerrmann/swift-package-list",
       "state" : {
-        "revision" : "14f7e7de03182873d8c23cab4c8bbf0d9d46cad4",
-        "version" : "4.10.0"
+        "revision" : "1533a7629b60a522ef72cf60b3f17899c62d8120",
+        "version" : "5.0.0"
       }
     },
     {
@@ -159,8 +159,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-snapshot-testing",
       "state" : {
-        "revision" : "98ba2e1a302c405dd8752e9fcacef0d5f500cac9",
-        "version" : "1.19.5"
+        "revision" : "1488390b0735e726564b948bf08b384398bdab5c",
+        "version" : "1.19.7"
       }
     },
     {
@@ -178,7 +178,7 @@
       "location" : "https://github.com/pointfreeco/TCA26",
       "state" : {
         "branch" : "main",
-        "revision" : "685aa13e104ce2234d16615e78489e4f6e4cb685"
+        "revision" : "f9aa25603c5d87a32251a63b0174ff8edd095218"
       }
     }
   ],

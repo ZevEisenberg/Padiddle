@@ -1,4 +1,4 @@
-import ComposableArchitecture1
+import ComposableArchitecture
 
 @Feature
 struct DeviceMotionFeature {

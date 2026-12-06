@@ -1,4 +1,4 @@
-import ComposableArchitecture1
+import ComposableArchitecture
 import Testing
 
 @testable import PadiddleCore
