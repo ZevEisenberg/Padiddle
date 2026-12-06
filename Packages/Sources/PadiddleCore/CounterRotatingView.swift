@@ -80,7 +80,6 @@ class CounterRotatingViewController<Content: View>: UIViewController {
       guard let statusBarOrientation = window.windowScene?.effectiveGeometry.interfaceOrientation else {
         fatalError("status bar orientation should never be unavailable when the window is non-nil")
       }
-
       contentViewController.view.transform = statusBarOrientation.counterRotatingTransform
     }
 
@@ -91,17 +90,14 @@ class CounterRotatingViewController<Content: View>: UIViewController {
     to size: CGSize,
     with coordinator: any UIViewControllerTransitionCoordinator
   ) {
-    // amount of rotation relative to previous status bar orientation
+    // Amount of rotation relative to the previous interface orientation.
     let targetTransform = coordinator.targetTransform
 
-    // status bar orientation right before this rotation occurred
-    guard let statusBarOrientation = view.window?.windowScene?.effectiveGeometry.interfaceOrientation else {
-      fatalError("Status bar orientation should never be unavailable during a transition")
-    }
-
-    let statusBarTransform = statusBarOrientation.counterRotatingTransform
-
-    let newTransform = targetTransform.inverted().concatenating(statusBarTransform)
+    // Undo the interface rotation on top of the current counter-rotation. Deliberately not derived
+    // from `effectiveGeometry.interfaceOrientation`: by the time this is called, the scene can
+    // already report the *new* orientation (seen on the iPhone Duo), and treating that as the old
+    // one applies the rotation twice. The current transform is always the old counter-rotation.
+    let newTransform = contentViewController.view.transform.concatenating(targetTransform.inverted())
 
     let oldAngle = contentViewController.view.transform.angle.zeroIfCloseToZero
     let newAngle = newTransform.angle.zeroIfCloseToZero
@@ -129,6 +125,21 @@ class CounterRotatingViewController<Content: View>: UIViewController {
 
       UIView.addKeyframe(withRelativeStartTime: 0.5, relativeDuration: 0.5) {
         self.contentViewController.view.transform = newTransform
+      }
+    }, completion: { [weak self] _ in
+      guard let self else {
+        return
+      }
+      guard let after = view.window?.windowScene?.effectiveGeometry.interfaceOrientation,
+            after != .unknown
+      else {
+        return
+      }
+      // Backstop: once the transition is over, the orientation is settled, so snap to its
+      // counter-rotation if anything above went wrong.
+      let expected = after.counterRotatingTransform
+      if !expected.angle.isSameRotation(as: contentViewController.view.transform.angle) {
+        contentViewController.view.transform = expected
       }
     })
   }
@@ -166,6 +177,13 @@ private extension UIInterfaceOrientation {
       newTransform = .identity
     }
     return newTransform
+  }
+}
+
+private extension CGFloat {
+  /// Whether two angles in radians are the same rotation, so +180° and -180° count as equal.
+  func isSameRotation(as other: CGFloat) -> Bool {
+    Foundation.remainder(self - other, 2 * .pi).zeroIfCloseToZero == 0
   }
 }
 

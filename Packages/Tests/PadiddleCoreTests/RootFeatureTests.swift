@@ -117,6 +117,66 @@ struct RootFeatureTests {
     await store.dismount()
   }
 
+  /// Confirming Erase in the toolbar clears the bitmap: toolbar delegate → root → drawing trigger.
+  @Test
+  func confirmingEraseClearsTheBitmap() async {
+    let bitmapContext = BitmapContextClient()
+
+    let store = withDependencies {
+      $0.continuousClock = TestClock()
+      $0.bitmapContextClient = bitmapContext
+      $0.deviceMotionClient.startMotionUpdates = {}
+      $0.deviceMotionClient.stopMotionUpdates = {}
+    } operation: {
+      TestStore(initialState: RootFeature.State()) {
+        RootFeature()
+      } changes: {
+        // Mounting the toolbar starts the hint reminder.
+        $0.toolbar.hint.hintState = .waitToShowRecordPrompt
+      }
+    }
+
+    let metrics = ScreenMetrics(size: CGSize(width: 10, height: 10), scale: 2)
+    store.send(.screenChanged(metrics)) {
+      $0.screenMetrics = metrics
+      $0.drawing.contextSideLength = 10
+      $0.drawing.viewSize = metrics.size
+    }
+
+    await store.receive(\.deviceMotion.start, timeout: .seconds(1)) {
+      $0.deviceMotion.isMonitoringForSufficientSpin = true
+    }
+
+    // Paint the whole bitmap, corners included, so a partial erase would show.
+    await bitmapContext.contextOperation { context in
+      context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+      context.fill(CGRect(x: 0, y: 0, width: 10, height: 10))
+    }
+    #expect(await bitmapContext.alpha(x: 0, y: 0) == 255)
+    #expect(await bitmapContext.alpha(x: 19, y: 19) == 255)
+
+    store.send(.toolbar(.eraseButtonTapped)) {
+      $0.toolbar.destination = .clearConfirmation(.init())
+    }
+
+    store.send(.toolbar(.destination(.clearConfirmation(.eraseDrawingTapped)))) {
+      $0.toolbar.destination = nil
+    }
+
+    // tear down, which also lets the erase task finish
+    store.send(.scenePhaseChanged(.inactive))
+
+    await store.receive(\.deviceMotion.stop) {
+      $0.deviceMotion.isMonitoringForSufficientSpin = false
+    }
+
+    await store.dismount()
+
+    #expect(await bitmapContext.alpha(x: 0, y: 0) == 0)
+    #expect(await bitmapContext.alpha(x: 10, y: 10) == 0)
+    #expect(await bitmapContext.alpha(x: 19, y: 19) == 0)
+  }
+
   /// A repeated report of the same screen must not reconfigure the bitmap or restart motion.
   @Test
   func sameScreenTwiceIsIgnored() async {

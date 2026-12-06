@@ -80,4 +80,34 @@ struct ToolbarFeatureTests {
       $0.colorGenerator = .merlin
     }
   }
+
+  @Test
+  func eraseConfirmationAsksDelegateToErase() async {
+    let eraseCount = LockIsolated(0)
+
+    let store = withDependencies {
+      $0.continuousClock = ImmediateClock()
+    } operation: {
+      TestStore(initialState: .init()) {
+        ToolbarFeature(disableHintsForTesting: true, delegate: { action in
+          switch action {
+          case .eraseDrawing:
+            eraseCount.withValue { $0 += 1 }
+          }
+        })
+      }
+    }
+
+    store.send(.eraseButtonTapped) {
+      $0.destination = .clearConfirmation(.init())
+    }
+
+    store.send(.destination(.clearConfirmation(.eraseDrawingTapped))) {
+      $0.destination = nil
+    }
+
+    await store.dismount()
+
+    #expect(eraseCount.value == 1)
+  }
 }

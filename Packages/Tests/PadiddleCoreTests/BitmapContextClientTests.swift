@@ -48,7 +48,7 @@ struct BitmapContextClientTests {
   }
 }
 
-private extension BitmapContextClient {
+extension BitmapContextClient {
   /// The alpha of the pixel at raw pixel coordinates, with the origin at the top left of the
   /// backing store.
   func alpha(x: Int, y: Int) -> UInt8 {

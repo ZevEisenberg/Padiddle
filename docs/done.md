@@ -223,3 +223,39 @@ coordinates.
   PosixSpawn launcher). Revert that before committing. `RunProject` leaves the scheme alone. On the
   Duo Padiddle simulator, device interaction captured only blank screenshots, so visual checks were
   done by eye.
+
+## The drawing rotated with the UI instead of staying fixed (branch `resizability`)
+
+The drawing sometimes counter-rotated the wrong way and kept its relationship with the toolbar
+instead of the hardware. Found and fixed 2026-12-05 on iPhone Duo hardware.
+
+### `interfaceOrientation` is already the new one in `viewWillTransition`
+
+`CounterRotatingView.viewWillTransition` read `effectiveGeometry.interfaceOrientation` assuming it
+was still the *pre*-rotation orientation. On the Duo it has already updated, so the rotation was
+applied twice: launched in landscape-left (+90°), rotated to upside-down, and landed at -90° instead
+of 180°. The resulting -180° delta also isn't covered by the shortest-path special case, hence the
+spin the wrong way.
+
+The fix derives the new transform from the view's current transform
+(`transform.concatenating(targetTransform.inverted())`) rather than from the orientation, and the
+transition's completion snaps to the settled orientation's counter-rotation as a backstop. Confirmed
+on the Duo over 25 rotations through all four orientations, plus folding and unfolding; the backstop
+never fired.
+
+### The first-rotation squish is a debugger artifact
+
+With the debugger attached over Wi-Fi, the first rotation after launch took about 1s instead of
+0.33s: the system rotated a stretched snapshot of the whole screen, then showed the landscape UI
+with the drawing still turned with it, and only then ran the counter-rotation. That's UIKit's
+fallback when the app can't produce its new layout in time. It doesn't happen when launched from
+the Home Screen without the debugger, nor on the simulator with or without it, so it was left
+alone.
+
+### The test pattern
+
+`-DebugTestPattern YES` (an unchecked argument in the `Padiddle` scheme) fills the canvas with a
+numbered grid, rings and diagonals at launch (`Drawing/TestPattern.swift`). Screen-record a
+rotation and read off frames: cell numbers and the arrow give orientation, the diagonals give the
+angle mid-animation, and the rings show any squish. It also stands in for a drawing while
+persistence is missing.

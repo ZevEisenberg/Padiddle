@@ -106,6 +106,7 @@ struct ToolbarFeature {
         }
 
       case .destination(.clearConfirmation(.eraseDrawingTapped)):
+        state.destination = nil
         store.addTask {
           try delegate(.eraseDrawing)
         }
@@ -282,7 +283,7 @@ private extension ToolbarView {
       Text(.eraseDrawing)
     } actions: { _ in
       Button(.erase, role: .destructive) {
-        store.send(.eraseButtonTapped)
+        store.send(.destination(.clearConfirmation(.eraseDrawingTapped)))
       }
     }
   }

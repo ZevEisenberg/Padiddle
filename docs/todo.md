@@ -2,6 +2,24 @@
 
 Open work and open questions. Finished items move to [done.md](done.md).
 
+## Release blockers
+
+These must be fixed or verified before the next release:
+
+- [Erase doesn't erase](#erase-doesnt-erase)
+- [Shared image is upside down](#shared-image-is-upside-down)
+- [Exercise the new hint re-triggers by hand](#exercise-the-new-hint-re-triggers-by-hand)
+- [Persist the drawing across launches](#persist-the-drawing-across-launches)
+- [Update TCA 2 to the latest](#update-tca-2-to-the-latest)
+- [Reduce the action-log noise the TCA 2 way](#reduce-the-action-log-noise-the-tca-2-way) (the
+  `#warning` in `RootView.swift`)
+
+## Update TCA 2 to the latest
+
+Before release, move `TCA26` up to the latest commit (or tag, if one exists by then) and fix
+whatever breaks. This is separate from [Revisit the TCA26 pin](#revisit-the-tca26-pin), which is
+about switching from `branch: "main"` to an exact tag once the beta publishes one.
+
 ## Re-prompt on resume after a completed recording
 
 Once the user has recorded and stopped, `HintFeature.State.hintState` is `.waitToShowSpinPrompt`,
@@ -71,26 +89,6 @@ double-fire when a sheet dismissal and a foreground happen close together.
 already had to chase one breaking change mid-stream. Switch to an exact tag once the beta publishes
 one.
 
-## The drawing sometimes rotates with the UI instead of staying fixed to the device
-
-As you rotate the device, the drawing should stay fixed relative to the hardware, like the Procreate
-canvas: the UI rotates, and `CounterRotatingView` cancels that out for the drawing. That works only
-*sometimes*. Other times the drawing counter-rotates the wrong way and keeps its relationship with
-the toolbar instead of the device.
-
-Seen around 2026-09-20, on this branch (`resizability`). It seemed to work earlier, and it isn't
-known when it broke. Questions to start from:
-
-- Does the Duo change an assumption about interface orientation vs. device orientation?
-  `CounterRotatingView` reads `windowScene.effectiveGeometry.interfaceOrientation`. Check what it
-  reports on each display and pose, and whether it changes at all when the rotation is wrong.
-- Is it intermittent on a regular iPhone or iPad too, or only on the Duo?
-- Bisect against `main` to find when it started.
-
-The grow-only canvas work (see [done.md](done.md)) touched the same views but hasn't been checked
-against this yet. Rotate a real device a few times and see whether it still happens before looking
-into it separately.
-
 ## Erase doesn't erase
 
 Tapping Erase and confirming leaves the drawing on screen. Seen 2026-09-22 on the Duo Padiddle
@@ -104,6 +102,15 @@ The path: `ToolbarFeature` handles `.destination(.clearConfirmation(.eraseDrawin
 `bitmapContext.eraseDrawing()` and pushes a new image to the layer. Find which link drops it. The
 `spunSufficiently` comment in `RootView.swift` about triggers silently dropped outside an update
 phase is a likely lead. Add a `RootFeatureTests` test that erases and reads the bitmap back.
+
+**Fixed, pending a check on device.** The cause was in the view, not the reducer chain: the
+confirmation dialog's Erase button sent `.eraseButtonTapped` (which just reopens the dialog) instead
+of `.destination(.clearConfirmation(.eraseDrawingTapped))`. On `main` the dialog was a
+`ConfirmationDialogState` that mapped its own actions, and the hand-written buttons got the wrong
+one in the port. The reducer now also clears `destination` on confirm. Covered by
+`RootFeatureTests.confirmingEraseClearsTheBitmap` and
+`ToolbarFeatureTests.eraseConfirmationAsksDelegateToErase`. The reducer tests can't see which
+action the button sends, so confirm on device that tapping Erase clears the drawing.
 
 ## Shared image is upside down
 
@@ -120,6 +127,21 @@ shown through `CALayer.contents`, not redrawn.
 The likely fix: `UIImage(cgImage: cgImage).draw(in: fullRect)` instead of
 `rendererContext.cgContext.draw(cgImage, in: fullRect)`. `UIImage.draw` accounts for the flip. Add
 a test that renders a known asymmetric pixel and checks where it lands.
+
+## Persist the drawing across launches
+
+The drawing doesn't survive a relaunch on this branch: persistence wasn't reinstated in the
+rewrite. `main` saved and restored it. Until this is back, every on-device test run starts with a
+blank canvas (the DEBUG test pattern, `-DebugTestPattern YES`, works around that for rotation
+testing).
+
+## Drawing turns 90° when moving between the Duo's inner and cover displays (minor)
+
+Folding or unfolding the Duo turns the drawing 90° relative to the hardware. Probably because the
+inner display is landscape-shaped (scene 951×669) while the cover is portrait-shaped (466×678), so
+the same physical hold maps to different interface orientations on the two displays. Rotation within
+either display is fine. Decide whether the drawing should stay put through a fold, and if so,
+counter-rotate by the difference in the two displays' natural orientations.
 
 ## Use Display P3 colors in some presets
 

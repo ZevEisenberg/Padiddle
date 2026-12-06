@@ -85,6 +85,9 @@ struct RootFeature {
         guard let metrics, metrics != state.screenMetrics else {
           break
         }
+        #if DEBUG
+        let isFirstScreenReport = state.screenMetrics == nil
+        #endif
         state.screenMetrics = metrics
 
         // The bitmap only grows (see `ensureSideLength`), and `contextSideLength` must always
@@ -102,6 +105,12 @@ struct RootFeature {
             screenScale: metrics.scale
           )
           assert(success, "Problem creating bitmap context")
+
+          #if DEBUG
+          if isFirstScreenReport, TestPattern.isEnabled {
+            try store.send(.drawing(.drawTestPattern))
+          }
+          #endif
 
           try store.send(.deviceMotion(.start))
         }

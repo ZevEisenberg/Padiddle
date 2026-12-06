@@ -29,6 +29,11 @@ struct DrawingFeature {
   enum Action {
     case onAppear
     case processMotion(PadiddleDeviceMotion)
+
+    #if DEBUG
+    /// Replaces the drawing with the static calibration image. See `TestPattern`.
+    case drawTestPattern
+    #endif
   }
 
   @Dependency(\.bitmapContextClient)
@@ -121,6 +126,20 @@ struct DrawingFeature {
             }
           }
         }
+
+      #if DEBUG
+      case .drawTestPattern:
+        let sideLength = state.contextSideLength
+        store.addTask { [bitmapContext, drawingLayer] in
+          let image = await bitmapContext.contextOperation { context in
+            TestPattern.draw(in: context, sideLength: sideLength)
+            return context.makeImage()
+          }
+          CATransaction.withoutAnimation {
+            drawingLayer().contents = image
+          }
+        }
+      #endif
       }
     }
     .onChange(of: store.invalidateDrawingWhenThisChanges) { _, _, _ in

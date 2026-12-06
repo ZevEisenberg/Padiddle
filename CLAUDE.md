@@ -139,6 +139,9 @@ End such a test with `await store.dismount()` to tear down lifetime-scoped tasks
 
 In DEBUG builds, double-tapping the drawing area sends `.debugDrawImage`, which replays recorded
 motion from `PadiddleCore/Resources/sample_drawing.json` to produce a deterministic drawing. The
+`-DebugTestPattern YES` launch argument (a checkbox in the `Padiddle` scheme) instead fills the
+canvas with a numbered grid, rings and diagonals on launch, for measuring the canvas's rotation,
+position and squish in screen recordings — see `Drawing/TestPattern.swift`. The
 root store emits `OSSignposter` events for every action from `RootFeature`'s first `Update`, and is
 wired with `RootFeature._logChanges()`. A commented-out `_printChanges` printer that filtered the
 noisy per-frame motion actions is still in `RootView.swift`, alongside a `#warning` about redoing
