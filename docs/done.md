@@ -306,3 +306,36 @@ swift-package-list 5, Ruby 4.0.10, fastlane 2.242.0).
 - The `release` lane had a literal `???` placeholder for the app-specific password, which was a
   syntax error that broke every lane. It now requires `FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD`
   in the environment; see the 1Password item in [todo.md](todo.md).
+
+## Erase doesn't erase
+
+Tapping Erase and confirming leaves the drawing on screen. Seen 2026-09-22 on the Duo Padiddle
+simulator (cover display, DEBUG sample replay, no folding) and on a real iPhone, with both the
+sample and a real drawing. So it's not caused by the grow-only canvas work. It probably broke early
+in the TCA 2 port.
+
+The path: `ToolbarFeature` handles `.destination(.clearConfirmation(.eraseDrawingTapped))` by calling
+`delegate(.eraseDrawing)` inside `store.addTask`. `RootFeature`'s delegate closure fires
+`try store.drawing.erase()`, and `DrawingFeature`'s `.onTrigger(store.erase)` calls
+`bitmapContext.eraseDrawing()` and pushes a new image to the layer. Find which link drops it. The
+`spunSufficiently` comment in `RootView.swift` about triggers silently dropped outside an update
+phase is a likely lead. Add a `RootFeatureTests` test that erases and reads the bitmap back.
+
+**Fixed, confirmed on device 2026-12-06.** The cause was in the view, not the reducer chain: the
+confirmation dialog's Erase button sent `.eraseButtonTapped` (which just reopens the dialog) instead
+of `.destination(.clearConfirmation(.eraseDrawingTapped))`. On `main` the dialog was a
+`ConfirmationDialogState` that mapped its own actions, and the hand-written buttons got the wrong
+one in the port. The reducer now also clears `destination` on confirm. Covered by
+`RootFeatureTests.confirmingEraseClearsTheBitmap` and
+`ToolbarFeatureTests.eraseConfirmationAsksDelegateToErase`. The reducer tests can't see which
+action the button sends; that was checked by hand.
+
+## Hint re-triggers checked by hand
+
+The two new re-trigger paths are covered by reasoning, not by a test that drives real view
+lifecycle:
+
+- foregrounding the app (`RootView`, `scenePhase == .active` → `try store.toolbar.hint.start()`)
+- dismissing a sheet or popover over the toolbar (`ToolbarView`, `.onChange(of: store.destination)`)
+
+Run on device 2026-12-06: the prompt reappears on both paths.
