@@ -6,9 +6,7 @@ Open work and open questions. Finished items move to [done.md](done.md).
 
 These must be fixed or verified before the next release:
 
-- [Erase doesn't erase](#erase-doesnt-erase)
 - [Shared image is upside down](#shared-image-is-upside-down)
-- [Exercise the new hint re-triggers by hand](#exercise-the-new-hint-re-triggers-by-hand)
 - [Persist the drawing across launches](#persist-the-drawing-across-launches)
 - [Reduce the action-log noise the TCA 2 way](#reduce-the-action-log-noise-the-tca-2-way) (the
   `#warning` in `RootView.swift`)
@@ -65,17 +63,6 @@ per-frame `.drawing(.updateMotion)` / `.drawing(.processMotion)` actions is comm
 distinctions that should make most of that noise not be actions at all — redo the filtering by
 moving the per-frame motion path off the action channel instead of filtering it after the fact.
 
-## Exercise the new hint re-triggers by hand
-
-The two new re-trigger paths are covered by reasoning, not by a test that drives real view
-lifecycle:
-
-- foregrounding the app (`RootView`, `scenePhase == .active` → `try store.toolbar.hint.start()`)
-- dismissing a sheet or popover over the toolbar (`ToolbarView`, `.onChange(of: store.destination)`)
-
-Worth running on device once to confirm the prompt actually reappears, and that it doesn't
-double-fire when a sheet dismissal and a foreground happen close together.
-
 ## Revisit the TCA26 pin
 
 `Packages/Package.swift` pins `TCA26` to `branch: "main"`, which is a moving target — the port
@@ -83,28 +70,11 @@ already had to chase one breaking change mid-stream. Switch to an exact tag once
 one. `swift-dependencies` is on `branch: "clocks-2"` only because `TCA26` requires it; move it back to
 a release when `TCA26` does.
 
-## Erase doesn't erase
+## Erase feels sluggish
 
-Tapping Erase and confirming leaves the drawing on screen. Seen 2026-09-22 on the Duo Padiddle
-simulator (cover display, DEBUG sample replay, no folding) and on a real iPhone, with both the
-sample and a real drawing. So it's not caused by the grow-only canvas work. It probably broke early
-in the TCA 2 port.
-
-The path: `ToolbarFeature` handles `.destination(.clearConfirmation(.eraseDrawingTapped))` by calling
-`delegate(.eraseDrawing)` inside `store.addTask`. `RootFeature`'s delegate closure fires
-`try store.drawing.erase()`, and `DrawingFeature`'s `.onTrigger(store.erase)` calls
-`bitmapContext.eraseDrawing()` and pushes a new image to the layer. Find which link drops it. The
-`spunSufficiently` comment in `RootView.swift` about triggers silently dropped outside an update
-phase is a likely lead. Add a `RootFeatureTests` test that erases and reads the bitmap back.
-
-**Fixed, pending a check on device.** The cause was in the view, not the reducer chain: the
-confirmation dialog's Erase button sent `.eraseButtonTapped` (which just reopens the dialog) instead
-of `.destination(.clearConfirmation(.eraseDrawingTapped))`. On `main` the dialog was a
-`ConfirmationDialogState` that mapped its own actions, and the hand-written buttons got the wrong
-one in the port. The reducer now also clears `destination` on confirm. Covered by
-`RootFeatureTests.confirmingEraseClearsTheBitmap` and
-`ToolbarFeatureTests.eraseConfirmationAsksDelegateToErase`. The reducer tests can't see which
-action the button sends, so confirm on device that tapping Erase clears the drawing.
+Erase works (confirmed on device 2026-12-06), but there's a slight lag between confirming and the
+drawing clearing. Find where the time goes: the `store.addTask` hop in `ToolbarFeature`, the
+trigger through `RootFeature`, or the dialog's dismissal animation.
 
 ## Shared image is upside down
 
