@@ -61,8 +61,11 @@ parameters and collections *before first*, trailing commas in collections only, 
 
 ## Conventions
 
-**TCA.** This project is on **TCA 2.0** — the `TCA26` package pinned to `branch: "main"`, importing
-the `ComposableArchitecture1` compatibility module (a 1.x-shaped surface on the 2.0 runtime). TCA 2.0
+**TCA.** This project is on **TCA 2.0** — the `TCA26` package pinned to `branch: "main"` with the
+`ComposableArchitecture1` package trait enabled (a 1.x-shaped compatibility surface on the 2.0
+runtime), imported as plain `import ComposableArchitecture`. The trait leaves the 1.x APIs
+deprecated, so new deprecation warnings point at what still needs migrating. `swift-dependencies` is
+pinned to `branch: "clocks-2"` because `TCA26` requires that branch. TCA 2.0
 is a beta with no published migration guide; `docs/done.md` records what the port established, and
 the [beta preview post](https://www.pointfree.co/blog/posts/206-beta-preview-composablearchitecture-2-0)
 is the closest thing to an outline.
@@ -94,7 +97,7 @@ Within a feature:
   also not run immediately at construction, which is why mount-time state changes are asserted
   through `TestStore`'s `changes:` closure — see **Tests** below.
 - Navigation is a plain `var destination: Destination.State?` plus a `@Feature enum Destination`,
-  attached with `.ifLet(\.destination, action: \.destination) { Destination.body }`.
+  attached with `.ifLet(\.destination) { Destination.body }`.
 - Timing/layout constants live in a nested `enum Design`.
 
 **Dependencies.** Live in `PadiddleCore/Dependencies/`, declared with `@DependencyClient` and

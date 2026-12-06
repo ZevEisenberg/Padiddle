@@ -1,5 +1,5 @@
 import Clocks
-import ComposableArchitecture1
+import ComposableArchitecture
 import Models
 import SwiftUI
 import SwiftUINavigation
@@ -133,7 +133,7 @@ struct ToolbarFeature {
         try store.hint.start()
       }
     }
-    .ifLet(\.destination, action: \.destination) {
+    .ifLet(\.destination) {
       Destination.body
     }
   }
@@ -201,7 +201,7 @@ struct ToolbarView: View {
                 .glassEffectID("color", in: namespace)
                 .glassEffectUnion(id: "leading", namespace: namespace)
                 .popover(
-                  item: $store.scope(\.destination, action: \.destination).colorPicker
+                  item: $store.scope(\.destination).colorPicker
                 ) { store in
                   ColorPickerView(store: store)
                     .frame(minWidth: 320)
@@ -277,7 +277,7 @@ private extension ToolbarView {
         .frame(size: Design.buttonSize)
     }
     .confirmationDialog(
-      item: $store.scope(\.destination, action: \.destination)
+      item: $store.scope(\.destination)
         .clearConfirmation
     ) { _ in
       Text(.eraseDrawing)

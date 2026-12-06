@@ -259,3 +259,50 @@ numbered grid, rings and diagonals at launch (`Drawing/TestPattern.swift`). Scre
 rotation and read off frames: cell numbers and the arrow give orientation, the diagonals give the
 angle mid-animation, and the rings show any squish. It also stands in for a drawing while
 persistence is missing.
+
+## Dependency update to TCA 2 `main`, Clocks 2.0 and Ruby 4 (branch `resizability`)
+
+Moved `TCA26` to the latest `main` along with everything else (SwiftFormat 0.64.7,
+swift-package-list 5, Ruby 4.0.10, fastlane 2.242.0).
+
+### TCA
+
+- The `ComposableArchitecture1` / `ComposableArchitecture2` modules are gone. The 1.x-shaped surface
+  is now the `ComposableArchitecture1` **package trait** on the `ComposableArchitecture` product,
+  imported as plain `import ComposableArchitecture`.
+- `TCA26` requires `swift-dependencies` on `branch: "clocks-2"` (and, transitively, `clocks-2` of
+  swift-clocks, `protocol-case-paths` of swift-case-paths, `case-paths-2` of swift-navigation). Our
+  exact 1.17.2 pin conflicted, and Xcode's Update to Latest Package Versions failed **silently**
+  rather than reporting it. That branch doesn't carry the 1.17.2 macro fix we had pinned for.
+- `TestExhaustivity.$current.withValue(.off)` → `withExhaustivity(.none)`.
+- `.ifLet(\.destination, action: \.destination)` and `$store.scope(state:action:)` are deprecated in
+  favor of the single-key-path forms `.ifLet(\.destination)` and `$store.scope(\.destination)`.
+
+### Clocks 2.0
+
+- `TestClock.checkSuspension()` (async) → `checkSleeps()` (sync, throws).
+- **`ImmediateClock.sleep` no longer suspends** — it checks cancellation, moves `now`, and returns.
+  Any `for await _ in clock.timer(…)` loop on an immediate clock now spins forever on the main
+  actor, and the cancel that would stop it never gets to run. `RootFeatureTests.appLifecycle` hung
+  the test run at 100% simulator CPU this way, via `DeviceMotionFeature`'s 60 Hz spin timer. Use
+  `TestClock` for anything that starts a timer; `ImmediateClock` is still fine for one-shot sleeps.
+- Switching that test to `TestClock` exposed an ordering race: `.deviceMotion.start` lands only
+  after the async bitmap configuration, so receive it (with a timeout) before advancing the clock.
+
+### Xcode package resolution
+
+- After the bump, Xcode reported that `tca26` didn't declare the `ComposableArchitecture1` trait: its
+  checkout was stuck on an old commit. Clearing the pins from `Package.resolved`, wiping the package
+  caches, and restarting Xcode (more than once) fixed it.
+- swift-package-list 5 renamed its config to `.swift-package-list.json` (schema v2), and the plugin
+  had to be trusted again in Xcode.
+
+### Ruby
+
+- Ruby 3.4.4 under mise couldn't load OpenSSL after Homebrew moved to openssl@4. Ruby 4.0.10's
+  prebuilt binary bundles its own OpenSSL.
+- fastlane now declares the gems Ruby unbundled (abbrev, base64, benchmark, nkf, ostruct, …), so the
+  `Gemfile` is back to just `gem 'fastlane'`.
+- The `release` lane had a literal `???` placeholder for the app-specific password, which was a
+  syntax error that broke every lane. It now requires `FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD`
+  in the environment; see the 1Password item in [todo.md](todo.md).

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/felixherrmann/swift-package-list/master/Schemas/plugin.v2.schema.json",
+  "version": 2,
+  "projectPath": "Padiddle.xcodeproj",
+  "targets": {
+    "*": {
+      "outputType": "settings-bundle",
+      "requiresLicense": false
+    }
+  }
+}

@@ -40,6 +40,7 @@
 --import-grouping testable-last
 --indent 2
 --pattern-let inline
+--prefer-us-spelling true
 --ranges no-space
 --self init-only
 --someAny false

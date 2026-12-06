@@ -1,4 +1,4 @@
-import ComposableArchitecture1
+import ComposableArchitecture
 import CoreGraphics.CGBase
 import Models
 import Synchronization
@@ -14,8 +14,11 @@ struct RootFeatureTests {
     var startMotionUpdatesCallCount = 0
     var stopMotionUpdatesCallCount = 0
 
+    // Not `ImmediateClock`: since Clocks 2.0 its `sleep` never suspends, so the spin-monitoring
+    // timer started by `.deviceMotion(.start)` would spin forever on the main actor.
+    let clock = TestClock()
     let store = withDependencies {
-      $0.continuousClock = ImmediateClock()
+      $0.continuousClock = clock
       $0.deviceMotionClient.startMotionUpdates = {
         startMotionUpdatesCallCount += 1
       }
@@ -44,16 +47,17 @@ struct RootFeatureTests {
       $0.drawing.viewSize = CGSize(width: 100, height: 100)
     }
 
-    // The clock is immediate, so the reminder countdown elapses right away.
-    await store.receive(\.toolbar.hint.showRecordPrompt) {
-      $0.toolbar.hint.hintState = .promptForRecord
-    }
-
-    await store.receive(\.deviceMotion.start) {
+    // Configuring the bitmap context is async, so `.start` can take a moment to land.
+    await store.receive(\.deviceMotion.start, timeout: .seconds(1)) {
       $0.deviceMotion.isMonitoringForSufficientSpin = true
     }
 
     #expect(startMotionUpdatesCallCount == 1)
+
+    await clock.advance(by: HintFeature.Design.waitForRecordTimeout)
+    await store.receive(\.toolbar.hint.showRecordPrompt) {
+      $0.toolbar.hint.hintState = .promptForRecord
+    }
 
     store.send(.scenePhaseChanged(.inactive))
 

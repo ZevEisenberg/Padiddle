@@ -10,15 +10,8 @@ These must be fixed or verified before the next release:
 - [Shared image is upside down](#shared-image-is-upside-down)
 - [Exercise the new hint re-triggers by hand](#exercise-the-new-hint-re-triggers-by-hand)
 - [Persist the drawing across launches](#persist-the-drawing-across-launches)
-- [Update TCA 2 to the latest](#update-tca-2-to-the-latest)
 - [Reduce the action-log noise the TCA 2 way](#reduce-the-action-log-noise-the-tca-2-way) (the
   `#warning` in `RootView.swift`)
-
-## Update TCA 2 to the latest
-
-Before release, move `TCA26` up to the latest commit (or tag, if one exists by then) and fix
-whatever breaks. This is separate from [Revisit the TCA26 pin](#revisit-the-tca26-pin), which is
-about switching from `branch: "main"` to an exact tag once the beta publishes one.
 
 ## Re-prompt on resume after a completed recording
 
@@ -87,7 +80,8 @@ double-fire when a sheet dismissal and a foreground happen close together.
 
 `Packages/Package.swift` pins `TCA26` to `branch: "main"`, which is a moving target — the port
 already had to chase one breaking change mid-stream. Switch to an exact tag once the beta publishes
-one.
+one. `swift-dependencies` is on `branch: "clocks-2"` only because `TCA26` requires it; move it back to
+a release when `TCA26` does.
 
 ## Erase doesn't erase
 
@@ -150,3 +144,13 @@ support it. Things to work out: which presets benefit, whether `ColorGenerator` 
 a way that can express P3 (for example, extended-range components), and whether the drawing bitmap
 (`CGColorSpaceCreateDeviceRGB()`, 8 bits per component) and the PNG export need a P3 color space
 too, or the extra range is clamped away.
+
+## Read release credentials from 1Password in fastlane
+
+The `release` lane currently stops unless `FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD` is set in
+the environment, which means copying it out of 1Password by hand each time. Instead, have the
+Fastfile read credentials itself with the 1Password CLI, as ClownSchool's `fastlane/Fastfile` does:
+an `op_read(reference)` helper that runs `op read op://…` with `log: false` and explains how to
+install and enable `op` when it's missing. ClownSchool reads an App Store Connect API key (key ID,
+issuer ID and base64 of the `.p8`) rather than an app-specific password; consider switching to that
+too, since `upload_to_app_store` and `pilot` both accept an API key.
