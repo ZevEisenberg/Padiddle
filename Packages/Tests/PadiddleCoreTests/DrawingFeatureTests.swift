@@ -37,6 +37,6 @@ struct DrawingFeatureTests {
       $0.points = Array(repeating: center, count: 4)
     }
 
-    await store.finish()
+    await store.dismount()
   }
 }
