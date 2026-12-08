@@ -6,7 +6,6 @@ Open work and open questions. Finished items move to [done.md](done.md).
 
 These must be fixed or verified before the next release:
 
-- [Shared image is upside down](#shared-image-is-upside-down)
 - [Persist the drawing across launches](#persist-the-drawing-across-launches)
 - [Reduce the action-log noise the TCA 2 way](#reduce-the-action-log-noise-the-tca-2-way) (the
   `#warning` in `RootView.swift`)
@@ -75,22 +74,6 @@ a release when `TCA26` does.
 Erase works (confirmed on device 2026-12-06), but there's a slight lag between confirming and the
 drawing clearing. Find where the time goes: the `store.addTask` hop in `ToolbarFeature`, the
 trigger through `RootFeature`, or the dialog's dismissal animation.
-
-## Shared image is upside down
-
-Share/export produces a vertically flipped image (seen on a real iPhone, with a real drawing).
-`BitmapContextClient.renderedImageData` has the bug, and it predates the `resizability` branch.
-
-Core Graphics' native coordinate system has its origin at the **bottom**-left, with y going up.
-UIKit hides that by giving its contexts (including `UIGraphicsImageRenderer`'s) a flipped transform,
-so drawing code sees top-left and y-down. `CGContext.draw(_:in:)` draws a `CGImage` in the native
-orientation, so inside a UIKit context it comes out upside down. The drawing bitmap looks right on
-screen because it applies its own flip (`translateBy` + `scaleBy(y: -scale)`) and its image is
-shown through `CALayer.contents`, not redrawn.
-
-The likely fix: `UIImage(cgImage: cgImage).draw(in: fullRect)` instead of
-`rendererContext.cgContext.draw(cgImage, in: fullRect)`. `UIImage.draw` accounts for the flip. Add
-a test that renders a known asymmetric pixel and checks where it lands.
 
 ## Persist the drawing across launches
 

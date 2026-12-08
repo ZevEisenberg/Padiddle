@@ -339,3 +339,31 @@ lifecycle:
 - dismissing a sheet or popover over the toolbar (`ToolbarView`, `.onChange(of: store.destination)`)
 
 Run on device 2026-12-06: the prompt reappears on both paths.
+
+## Shared image was upside down, and ignored the interface orientation
+
+Two bugs in `BitmapContextClient.renderedImageData`:
+
+- **Flipped.** It drew the bitmap's `CGImage` into a `UIGraphicsImageRenderer` with
+  `CGContext.draw(_:in:)`, which draws in Core Graphics' bottom-left-origin space inside UIKit's
+  top-left-origin renderer context. Fixed by drawing through `UIImage(cgImage:).draw(in:)`.
+- **Always hardware-portrait.** The canvas is counter-rotated to stay fixed to the hardware, so in
+  landscape the drawing sits rotated relative to the UI. `main` rotated exports by the interface
+  orientation (`DrawingViewModel.snapshot(_:destination:)`), and the rewrite dropped that. Now
+  `CounterRotatingView` reports the orientation it counter-rotates against (on entering a window,
+  and when each rotation finishes), `RootView` sends it as `.interfaceOrientationChanged` the same
+  way it sends `.screenChanged`, and `RootFeature` stores it in `ToolbarFeature.State`, where the
+  share button hands it to the renderer. The renderer rotates by
+  `UIInterfaceOrientation.counterRotationAngle`, the same angle the canvas uses on screen. SwiftUI
+  has no interface-orientation environment value of its own (`InterfaceOrientation` is for previews
+  only), and the toolbar is a sibling of the canvas rather than inside it, so the value goes up to
+  `RootFeature` and back down.
+
+`BitmapContextClientTests.portraitExportIsNotFlipped` and `exportMatchesCounterRotation` fill the
+drawing's top-left corner and check which corner of the PNG it lands in. The portrait test failed
+before the flip fix.
+
+The export also changes the color space: pure device-RGB red comes back as roughly `[255, 38, 0]`,
+so the tests check for "roughly red" rather than exact bytes.
+
+Verified on a real device on 2026-12-08: shares match the screen in each orientation.

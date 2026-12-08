@@ -3,6 +3,7 @@ import CoreGraphics.CGBase
 import Models
 import Synchronization
 import Testing
+import UIKit
 
 @testable import PadiddleCore
 
@@ -222,6 +223,27 @@ struct RootFeatureTests {
     }
 
     #expect(startMotionUpdatesCallCount == 1)
+
+    await store.dismount()
+  }
+
+  /// The toolbar's share renderer needs the orientation the canvas is counter-rotated against.
+  @Test
+  func interfaceOrientationReachesToolbar() async {
+    let store = withDependencies {
+      $0.continuousClock = TestClock()
+    } operation: {
+      TestStore(initialState: RootFeature.State()) {
+        RootFeature()
+      } changes: {
+        // Mounting the toolbar starts the hint reminder.
+        $0.toolbar.hint.hintState = .waitToShowRecordPrompt
+      }
+    }
+
+    store.send(.interfaceOrientationChanged(.landscapeLeft)) {
+      $0.toolbar.interfaceOrientation = .landscapeLeft
+    }
 
     await store.dismount()
   }

@@ -3,10 +3,16 @@ import SwiftUI
 import UIKit
 
 extension View {
+  /// - Parameter onInterfaceOrientationChange: Called with the interface orientation the content is
+  ///   counter-rotated against: once it's in a window, and again after each rotation finishes.
   @ContentBuilder
-  func counterRotating(longestSideLength: CGFloat) -> some View {
+  func counterRotating(
+    longestSideLength: CGFloat,
+    onInterfaceOrientationChange: @escaping (UIInterfaceOrientation) -> Void = { _ in }
+  ) -> some View {
     CounterRotatingViewControllerRepresentable(
       longestSideLength: longestSideLength,
+      onInterfaceOrientationChange: onInterfaceOrientationChange,
       content: self
     )
   }
@@ -14,6 +20,7 @@ extension View {
 
 private struct CounterRotatingViewControllerRepresentable<Content: View>: UIViewControllerRepresentable {
   let longestSideLength: CGFloat
+  let onInterfaceOrientationChange: (UIInterfaceOrientation) -> Void
   let content: Content
 
   func makeUIViewController(
@@ -21,6 +28,7 @@ private struct CounterRotatingViewControllerRepresentable<Content: View>: UIView
   ) -> CounterRotatingViewController<Content> {
     CounterRotatingViewController<Content>(
       longestSideLength: longestSideLength,
+      onInterfaceOrientationChange: onInterfaceOrientationChange,
       content: content
     )
   }
@@ -30,6 +38,7 @@ private struct CounterRotatingViewControllerRepresentable<Content: View>: UIView
     context: Context
   ) {
     uiViewController.contentViewController.rootView = content
+    uiViewController.onInterfaceOrientationChange = onInterfaceOrientationChange
     for constraint in uiViewController.contentSizeConstraints {
       constraint.constant = longestSideLength
     }
@@ -38,12 +47,18 @@ private struct CounterRotatingViewControllerRepresentable<Content: View>: UIView
 
 class CounterRotatingViewController<Content: View>: UIViewController {
   let longestSideLength: CGFloat
+  var onInterfaceOrientationChange: (UIInterfaceOrientation) -> Void
   let contentViewController: UIHostingController<Content>
   private let windowNotifyingView = WindowNotifyingView()
   var contentSizeConstraints: [NSLayoutConstraint] = []
 
-  init(longestSideLength: CGFloat, content: Content) {
+  init(
+    longestSideLength: CGFloat,
+    onInterfaceOrientationChange: @escaping (UIInterfaceOrientation) -> Void,
+    content: Content
+  ) {
     self.longestSideLength = longestSideLength
+    self.onInterfaceOrientationChange = onInterfaceOrientationChange
     self.contentViewController = UIHostingController(rootView: content)
     contentViewController.safeAreaRegions = []
     super.init(nibName: nil, bundle: nil)
@@ -81,6 +96,7 @@ class CounterRotatingViewController<Content: View>: UIViewController {
         fatalError("status bar orientation should never be unavailable when the window is non-nil")
       }
       contentViewController.view.transform = statusBarOrientation.counterRotatingTransform
+      onInterfaceOrientationChange(statusBarOrientation)
     }
 
     super.viewDidLoad()
@@ -141,6 +157,7 @@ class CounterRotatingViewController<Content: View>: UIViewController {
       if !expected.angle.isSameRotation(as: contentViewController.view.transform.angle) {
         contentViewController.view.transform = expected
       }
+      onInterfaceOrientationChange(after)
     })
   }
 
@@ -159,24 +176,30 @@ private final class WindowNotifyingView: UIView {
   }
 }
 
-private extension UIInterfaceOrientation {
-  var counterRotatingTransform: CGAffineTransform {
-    let newTransform: CGAffineTransform
+extension UIInterfaceOrientation {
+  /// How far the drawing is rotated relative to the interface, in radians, so that it stays fixed
+  /// to the hardware. Exports rotate by the same angle so they match what's on screen.
+  var counterRotationAngle: CGFloat {
     switch self {
     case .portrait,
          .unknown:
-      newTransform = .identity
+      return 0
     case .portraitUpsideDown:
-      newTransform = CGAffineTransform(rotationAngle: .pi)
+      return .pi
     case .landscapeLeft:
-      newTransform = CGAffineTransform(rotationAngle: .pi / 2)
+      return .pi / 2
     case .landscapeRight:
-      newTransform = CGAffineTransform(rotationAngle: -.pi / 2)
+      return -.pi / 2
     @unknown default:
       assertionFailure("Unknown status bar orientation \(readableName)")
-      newTransform = .identity
+      return 0
     }
-    return newTransform
+  }
+}
+
+private extension UIInterfaceOrientation {
+  var counterRotatingTransform: CGAffineTransform {
+    CGAffineTransform(rotationAngle: counterRotationAngle)
   }
 }
 
