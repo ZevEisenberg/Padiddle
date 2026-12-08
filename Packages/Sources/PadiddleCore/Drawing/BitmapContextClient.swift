@@ -113,8 +113,20 @@ extension DependencyValues {
 }
 
 extension BitmapContextClient {
-  nonisolated func renderer(colorScheme: ColorScheme, sideLength: Double? = nil) -> some Transferable {
-    Renderer(colorScheme: colorScheme, client: self, overrideSideLength: sideLength)
+  /// - Parameter interfaceOrientation: The current interface orientation. The drawing is fixed to
+  ///   the hardware, so the export is rotated by the same counter-rotation as the canvas, to come out
+  ///   the way it looks on screen.
+  nonisolated func renderer(
+    colorScheme: ColorScheme,
+    interfaceOrientation: UIInterfaceOrientation,
+    sideLength: Double? = nil
+  ) -> some Transferable {
+    Renderer(
+      colorScheme: colorScheme,
+      interfaceOrientation: interfaceOrientation,
+      client: self,
+      overrideSideLength: sideLength
+    )
   }
 
   enum Rep {
@@ -131,7 +143,12 @@ extension BitmapContextClient {
     }
   }
 
-  func renderedImageData(rep: Rep, colorScheme: ColorScheme, overrideSideLength: Double?) throws -> Data {
+  func renderedImageData(
+    rep: Rep,
+    colorScheme: ColorScheme,
+    interfaceOrientation: UIInterfaceOrientation,
+    overrideSideLength: Double?
+  ) throws -> Data {
     let signposter = OSSignposter()
     let signpostID = signposter.makeSignpostID()
 
@@ -160,7 +177,16 @@ extension BitmapContextClient {
       let fullRect = CGRect(origin: .zero, size: size)
       backgroundColor.setFill()
       rendererContext.fill(fullRect)
-      rendererContext.cgContext.draw(cgImage, in: fullRect)
+      // Rotate about the center to match the on-screen counter-rotation. The image is square, so
+      // its size doesn't change.
+      let context = rendererContext.cgContext
+      context.translateBy(x: size.width / 2, y: size.height / 2)
+      context.rotate(by: interfaceOrientation.counterRotationAngle)
+      context.translateBy(x: -size.width / 2, y: -size.height / 2)
+
+      // `CGContext.draw(_:in:)` draws in Core Graphics' bottom-left-origin space, which comes out
+      // upside down in a UIKit renderer's flipped context. `UIImage.draw(in:)` accounts for it.
+      UIImage(cgImage: cgImage).draw(in: fullRect)
     }
 
     guard let data = renderedImage.pngData() else {
@@ -177,6 +203,7 @@ extension BitmapContextClient {
 private extension BitmapContextClient {
   struct Renderer: Transferable {
     let colorScheme: ColorScheme
+    let interfaceOrientation: UIInterfaceOrientation
     let client: BitmapContextClient
     let overrideSideLength: Double?
 
@@ -202,6 +229,7 @@ private extension BitmapContextClient {
         let data = try await renderer.client.renderedImageData(
           rep: .file,
           colorScheme: renderer.colorScheme,
+          interfaceOrientation: renderer.interfaceOrientation,
           overrideSideLength: renderer.overrideSideLength
         )
         signposter.endInterval("rendering", renderState)
@@ -225,6 +253,7 @@ private extension BitmapContextClient {
         try await renderer.client.renderedImageData(
           rep: .data,
           colorScheme: renderer.colorScheme,
+          interfaceOrientation: renderer.interfaceOrientation,
           overrideSideLength: renderer.overrideSideLength
         )
       }

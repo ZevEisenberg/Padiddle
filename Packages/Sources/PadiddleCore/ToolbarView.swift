@@ -45,6 +45,10 @@ struct ToolbarFeature {
 
     var destination: Destination.State?
 
+    /// The interface orientation the canvas is counter-rotated against, reported by `RootFeature`.
+    /// Shares are rotated to match it, so they come out the way the drawing looks on screen.
+    var interfaceOrientation: UIInterfaceOrientation = .portrait
+
     var hint: HintFeature.State = .init()
   }
 
@@ -309,11 +313,15 @@ private extension ToolbarView {
   var shareButton: some View {
     @Dependency(\.bitmapContextClient) var bitmapClient
     ShareLink(
-      item: bitmapClient.renderer(colorScheme: colorScheme),
+      item: bitmapClient.renderer(
+        colorScheme: colorScheme,
+        interfaceOrientation: store.interfaceOrientation
+      ),
       preview: SharePreview(
         Text("Image from Padiddle"),
         icon: bitmapClient.renderer(
           colorScheme: colorScheme,
+          interfaceOrientation: store.interfaceOrientation,
           sideLength: 100
         )
       )

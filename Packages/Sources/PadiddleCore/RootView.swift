@@ -18,6 +18,7 @@ struct RootFeature {
 
   enum Action {
     case screenChanged(ScreenMetrics?)
+    case interfaceOrientationChanged(UIInterfaceOrientation)
     case scenePhaseChanged(ScenePhase)
 
     #if DEBUG
@@ -38,6 +39,8 @@ struct RootFeature {
       switch action {
       case .screenChanged(let metrics):
         signposter.emitEvent("screenChanged", "metrics: \(String(describing: metrics))")
+      case .interfaceOrientationChanged(let orientation):
+        signposter.emitEvent("interfaceOrientationChanged", "orientation: \(orientation.rawValue)")
       case .scenePhaseChanged(let phase):
         signposter.emitEvent("screenPhaseChanged", "metrics: \(String(describing: phase))")
       #if DEBUG
@@ -115,6 +118,9 @@ struct RootFeature {
           try store.send(.deviceMotion(.start))
         }
 
+      case .interfaceOrientationChanged(let orientation):
+        state.toolbar.interfaceOrientation = orientation
+
       case .scenePhaseChanged(let phase):
         store.addTask {
           switch phase {
@@ -185,7 +191,6 @@ public struct RootView: View {
 
   @Environment(\.scenePhase)
   private var scenePhase
-
   public init() {}
 
   public var body: some View {
@@ -246,7 +251,10 @@ public struct RootView: View {
         longestSideLength: max(
           store.drawing.contextSideLength,
           max(proxy.size.width, proxy.size.height)
-        )
+        ),
+        onInterfaceOrientationChange: { orientation in
+          store.send(.interfaceOrientationChanged(orientation))
+        }
       )
     }
     .ignoresSafeArea()
