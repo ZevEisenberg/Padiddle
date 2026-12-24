@@ -243,6 +243,42 @@ struct DrawingPersistenceFeatureTests {
     await store.dismount()
   }
 
+  /// Motion stops while the app is away, so coming back must not continue the old stroke from
+  /// wherever the phone has turned to.
+  @Test
+  func leavingTheForegroundPausesRecording() async throws {
+    let storage = InMemoryStorage()
+    let store = makeStore(bitmapContext: BitmapContextClient(), storage: storage)
+    await reportScreen(to: store)
+
+    store.send(.toolbar(.recordButtonTapped)) {
+      $0.toolbar.isRecording = true
+    }
+    await store.receive(\.toolbar.hint.isRecordingChanged, timeout: .seconds(1)) {
+      $0.toolbar.hint.hintState = .waitToShowSpinPrompt
+    }
+    try store.drawing.processMotion(.zero)
+    store.expect {
+      $0.drawing.needToMoveNibToNewStartLocation = false
+    }
+
+    store.send(.scenePhaseChanged(.inactive)) {
+      $0.toolbar.isRecording = false
+      $0.drawing.needToMoveNibToNewStartLocation = true
+    }
+    await store.receive(\.deviceMotion.stop, timeout: .seconds(1)) {
+      $0.deviceMotion.isMonitoringForSufficientSpin = false
+    }
+    await store.receive(\.toolbar.hint.isRecordingChanged, timeout: .seconds(1))
+    try await storage.waitForSave(count: 1)
+
+    // Already paused, so nothing changes.
+    store.send(.scenePhaseChanged(.background))
+    await store.receive(\.deviceMotion.stop, timeout: .seconds(1))
+
+    await store.dismount()
+  }
+
   /// An erased drawing must stay erased on the next launch.
   @Test
   func savesAfterErasing() async throws {

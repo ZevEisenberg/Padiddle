@@ -386,7 +386,9 @@ struct RootFeatureTests {
     }
 
     // tear down
-    store.send(.scenePhaseChanged(.inactive))
+    store.send(.scenePhaseChanged(.inactive)) {
+      $0.toolbar.isRecording = false
+    }
 
     await store.receive(\.deviceMotion.stop)
 

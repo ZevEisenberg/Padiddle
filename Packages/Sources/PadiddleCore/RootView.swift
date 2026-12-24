@@ -128,6 +128,15 @@ struct RootFeature {
 
       case .scenePhaseChanged(let phase):
         let isShowingSheet = state.toolbar.destination != nil
+
+        // Motion updates stop while the app is away, so a stroke can't continue across the gap.
+        // Leaving sends `.inactive` and then `.background`. Setting `isRecording` only when it's
+        // `true` keeps `HintFeature` from treating a repeated `false` as a change.
+        if phase != .active, state.toolbar.isRecording {
+          state.toolbar.$isRecording.withLock { $0 = false }
+          state.drawing.needToMoveNibToNewStartLocation = true
+        }
+
         store.addTask {
           switch phase {
           case .active:
