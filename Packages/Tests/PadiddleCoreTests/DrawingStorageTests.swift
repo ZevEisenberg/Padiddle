@@ -272,7 +272,7 @@ struct DrawingPersistenceFeatureTests {
   private func makeStore(
     bitmapContext: BitmapContextClient,
     storage: InMemoryStorage
-  ) -> TestStoreOf<RootFeature> {
+  ) -> TestStore<RootFeature> {
     withDependencies {
       $0.continuousClock = TestClock()
       $0.bitmapContextClient = bitmapContext
@@ -289,7 +289,7 @@ struct DrawingPersistenceFeatureTests {
     }
   }
 
-  private func reportScreen(to store: TestStoreOf<RootFeature>) async {
+  private func reportScreen(to store: TestStore<RootFeature>) async {
     let metrics = ScreenMetrics(size: CGSize(width: 10, height: 10), scale: 1)
     store.send(.screenChanged(metrics)) {
       $0.screenMetrics = metrics
@@ -301,7 +301,7 @@ struct DrawingPersistenceFeatureTests {
     }
   }
 
-  private func tearDown(_ store: TestStoreOf<RootFeature>) async {
+  private func tearDown(_ store: TestStore<RootFeature>) async {
     store.send(.scenePhaseChanged(.inactive))
     await store.receive(\.deviceMotion.stop) {
       $0.deviceMotion.isMonitoringForSufficientSpin = false

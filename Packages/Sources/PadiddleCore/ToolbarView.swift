@@ -36,7 +36,7 @@ struct ToolbarFeature {
     self.delegate = delegate
   }
 
-  struct State: Equatable {
+  struct State {
     @Shared(.colorGenerator)
     var colorGenerator: ColorGenerator
 
@@ -127,10 +127,10 @@ struct ToolbarFeature {
         }
       }
     }
-    .onChange(of: store.destination) { oldValue, newValue, _ in
+    .onChange(of: store.destination == nil) { _, isDismissed, _ in
       // The toolbar is never fully removed from the hierarchy, so its view lifecycle doesn't fire
       // when a sheet or popover over it goes away. Remind the user again once they're back.
-      guard oldValue != nil, newValue == nil, !disableHintsForTesting else {
+      guard isDismissed, !disableHintsForTesting else {
         return
       }
       store.addTask {
@@ -142,8 +142,6 @@ struct ToolbarFeature {
     }
   }
 }
-
-extension ToolbarFeature.Destination.State: Equatable {}
 
 extension ToolbarFeature {
   /// Which hint, if any, is currently visible

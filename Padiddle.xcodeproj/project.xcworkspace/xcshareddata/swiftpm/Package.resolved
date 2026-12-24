@@ -34,7 +34,7 @@
       "location" : "https://github.com/pointfreeco/swift-case-paths",
       "state" : {
         "branch" : "protocol-case-paths",
-        "revision" : "2d9c85a93542e1007221da684b73aeae986a2e2a"
+        "revision" : "b095a9786793f6ceb2b42b4a7b681b4d48b28507"
       }
     },
     {
@@ -43,7 +43,7 @@
       "location" : "https://github.com/pointfreeco/swift-clocks",
       "state" : {
         "branch" : "clocks-2",
-        "revision" : "95b85f546174926f0f8f83083ae937da3c6f06a3"
+        "revision" : "57a715e0bad8c9f76878acdb86163424450ce413"
       }
     },
     {
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections",
       "state" : {
-        "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
-        "version" : "1.7.7"
+        "revision" : "c423e344e9d88520855da70b8e51c38624895e8b",
+        "version" : "1.7.8"
       }
     },
     {
@@ -88,7 +88,7 @@
       "location" : "https://github.com/pointfreeco/swift-dependencies",
       "state" : {
         "branch" : "clocks-2",
-        "revision" : "50c6b3a2d35a512802c6717a8781f48dd039ebda"
+        "revision" : "38a16a3d3667b41ae3b8cf7ffb68bf22c88f74e1"
       }
     },
     {
@@ -178,7 +178,7 @@
       "location" : "https://github.com/pointfreeco/TCA26",
       "state" : {
         "branch" : "main",
-        "revision" : "f9aa25603c5d87a32251a63b0174ff8edd095218"
+        "revision" : "4d4783063f04082aa582ff5cfbe987bcf6cda345"
       }
     }
   ],

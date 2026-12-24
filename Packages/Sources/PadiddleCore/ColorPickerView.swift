@@ -5,7 +5,7 @@ import SwiftUI
 
 @Feature
 struct ColorPickerFeature {
-  struct State: Equatable {
+  struct State {
     var currentSelection: ColorGenerator.ID = ColorGenerator.classic.id
   }
 

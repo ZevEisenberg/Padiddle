@@ -4,7 +4,7 @@ import Utilities
 
 @Feature
 struct HintFeature {
-  struct State: Equatable {
+  struct State {
     @Trigger var spunEnoughToHidePrompt
     @Trigger var start
 

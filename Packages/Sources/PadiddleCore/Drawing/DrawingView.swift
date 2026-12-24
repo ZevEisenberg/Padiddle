@@ -7,7 +7,7 @@ let brushDiameter = 12.0
 
 @Feature
 struct DrawingFeature {
-  struct State: Equatable {
+  struct State {
     @Trigger var erase
 
     /// Saves the drawing for the next launch, if it has changed.

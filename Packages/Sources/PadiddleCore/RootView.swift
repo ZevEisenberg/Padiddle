@@ -7,7 +7,7 @@ let signposter = OSSignposter(subsystem: "padiddle", category: "root")
 
 @Feature
 struct RootFeature {
-  struct State: Equatable {
+  struct State {
     var screenMetrics: ScreenMetrics?
 
     // Nested Features

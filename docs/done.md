@@ -391,3 +391,15 @@ motion starts.
   layout now runs with actions disabled. Confirmed fixed on the Duo 2026-12-23.
 - Screenshot runs and `-DebugTestPattern YES` turn storage off, so they neither show nor overwrite
   the user's drawing.
+
+## TCA 2 `main` as of 2026-12-24
+
+- Nothing is cancelled automatically anymore ([#360](https://github.com/pointfreeco/TCA26/pull/360)).
+  Before, a new task from the same place, or with the same `StoreTaskID`, cancelled the previous one,
+  so each frame's drawing task could cancel the one before it.
+- Sending an action, firing a trigger, or modifying state from a cancelled task now throws
+  `CancellationError`.
+- `Equatable` feature state now warns, because reading it can observe every change. None of our
+  features needed it.
+- After editing the pins in `Package.resolved` by hand, Xcode kept building the old checkouts until
+  the project was reopened, and then needed File ▸ Packages to clear a stale checkout error.

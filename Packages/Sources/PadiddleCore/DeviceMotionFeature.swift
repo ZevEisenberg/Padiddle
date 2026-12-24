@@ -2,7 +2,7 @@ import ComposableArchitecture
 
 @Feature
 struct DeviceMotionFeature {
-  struct State: Equatable {
+  struct State {
     var isMonitoringForSufficientSpin = false
   }
 
