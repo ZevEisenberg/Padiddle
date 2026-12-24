@@ -33,6 +33,7 @@ struct RootFeature {
 
   @Dependency(\.bitmapContextClient) var bitmapContext
   @Dependency(\.deviceMotionClient) var deviceMotion
+  @Dependency(\.drawingStorage) var drawingStorage
 
   var body: some FeatureProtocol<State, Action> {
     Update { _, action in
@@ -88,9 +89,7 @@ struct RootFeature {
         guard let metrics, metrics != state.screenMetrics else {
           break
         }
-        #if DEBUG
         let isFirstScreenReport = state.screenMetrics == nil
-        #endif
         state.screenMetrics = metrics
 
         // The bitmap only grows (see `ensureSideLength`), and `contextSideLength` must always
@@ -108,6 +107,11 @@ struct RootFeature {
             screenScale: metrics.scale
           )
           assert(success, "Problem creating bitmap context")
+
+          if isFirstScreenReport, await bitmapContext.restoreDrawing(from: drawingStorage) {
+            let restoredSideLength = await bitmapContext.contextSideLength
+            try store.send(.drawing(.drawingRestored(contextSideLength: restoredSideLength)))
+          }
 
           #if DEBUG
           if isFirstScreenReport, TestPattern.isEnabled {
@@ -130,6 +134,7 @@ struct RootFeature {
           case .inactive,
                .background:
             try store.send(.deviceMotion(.stop))
+            try store.drawing.save()
           @unknown default:
             assertionFailure("unknown scene phase \(phase)")
           }
@@ -157,6 +162,14 @@ struct RootFeature {
           Shared(.isRecording).withLock { $0 = false }
         }
       #endif
+
+      case .toolbar(.recordButtonTapped):
+        // `ToolbarFeature` has already toggled `isRecording` by the time this runs.
+        if !state.toolbar.isRecording {
+          store.addTask {
+            try store.drawing.save()
+          }
+        }
 
       case .deviceMotion,
            .drawing,

@@ -367,3 +367,27 @@ The export also changes the color space: pure device-RGB red comes back as rough
 so the tests check for "roughly red" rather than exact bytes.
 
 Verified on a real device on 2026-12-08: shares match the screen in each orientation.
+
+## Persist the drawing across launches
+
+The rewrite had dropped saving and restoring. `DrawingStorageClient` now keeps the drawing in
+`Application Support/Drawing.png`, excluded from backup. It saves when recording stops, when the
+scene leaves the foreground, and after an erase, and restores on the first screen report, before
+motion starts.
+
+- **Only changes are saved.** `BitmapContextClient.revision` counts strokes and erases. Without it,
+  backgrounding the app before the restore finished would write a blank image over the drawing.
+- **An older save can't replace a newer one.** Encoding runs off the bitmap's actor so strokes don't
+  wait for it, which means saves can overlap. A blank PNG encodes much faster than a drawing, so
+  erasing right after pausing could otherwise bring the old drawing back. `DrawingSaver` compares
+  revisions.
+- **One file for every display.** The old filename included the pixel size. On the Duo, a drawing
+  saved on the inner display has to open on the cover, so the bitmap grows to fit it, and
+  `.drawingRestored` updates `contextSideLength` to match.
+- **Drawings from 2.x are deliberately not migrated.** 3.0 and 3.0.1 never saved the drawing, so a
+  leftover 2.x file in Documents predates November 2025, and showing it now would look like a bug.
+- **The canvas grew with an animation.** `LayerHostingView` hosts a standalone `CALayer`, which Core
+  Animation animates by default, so on the Duo's cover the restored drawing slid into place. Its
+  layout now runs with actions disabled. Confirmed fixed on the Duo 2026-12-23.
+- Screenshot runs and `-DebugTestPattern YES` turn storage off, so they neither show nor overwrite
+  the user's drawing.

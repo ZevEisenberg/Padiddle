@@ -28,9 +28,13 @@ final class LayerHostingView: UIView {
   }
 
   override func layoutSubviews() {
-    hostedLayer.bounds = bounds
-    hostedLayer.anchorPoint = .zero
-    hostedLayer.position = .zero
+    // `hostedLayer` isn't a view's backing layer, so Core Animation animates changes to it by default.
+    // That shows when the canvas grows to fit a restored drawing.
+    CATransaction.withoutAnimation {
+      hostedLayer.bounds = bounds
+      hostedLayer.anchorPoint = .zero
+      hostedLayer.position = .zero
+    }
     super.layoutSubviews()
   }
 }

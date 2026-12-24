@@ -6,7 +6,6 @@ Open work and open questions. Finished items move to [done.md](done.md).
 
 These must be fixed or verified before the next release:
 
-- [Persist the drawing across launches](#persist-the-drawing-across-launches)
 - [Reduce the action-log noise the TCA 2 way](#reduce-the-action-log-noise-the-tca-2-way) (the
   `#warning` in `RootView.swift`)
 
@@ -74,13 +73,6 @@ a release when `TCA26` does.
 Erase works (confirmed on device 2026-12-06), but there's a slight lag between confirming and the
 drawing clearing. Find where the time goes: the `store.addTask` hop in `ToolbarFeature`, the
 trigger through `RootFeature`, or the dialog's dismissal animation.
-
-## Persist the drawing across launches
-
-The drawing doesn't survive a relaunch on this branch: persistence wasn't reinstated in the
-rewrite. `main` saved and restored it. Until this is back, every on-device test run starts with a
-blank canvas (the DEBUG test pattern, `-DebugTestPattern YES`, works around that for rotation
-testing).
 
 ## Drawing turns 90° when moving between the Duo's inner and cover displays (minor)
 

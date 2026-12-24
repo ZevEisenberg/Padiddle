@@ -10,6 +10,12 @@ actor BitmapContextClient {
   var contextSideLength: CGFloat = 0
   var screenScale: CGFloat = 0
 
+  /// Counts changes to the drawing, so that saving can tell whether there is anything new. Restoring
+  /// a saved drawing doesn't count.
+  private(set) var revision = 0
+
+  let saver = DrawingSaver()
+
   /// Makes sure the bitmap is at least `sideLength` points on a side.
   ///
   /// The first call creates the bitmap. Later calls only ever grow it, copying the existing drawing
@@ -34,8 +40,10 @@ actor BitmapContextClient {
     let bytesPerPixel: size_t = 4
     let bitsPerComponent: size_t = 8
 
-    let widthPx = Int(sideLength * self.screenScale)
-    let heightPx = Int(sideLength * self.screenScale)
+    // Rounded because a side length that came from dividing pixels by the scale can multiply back to
+    // just under a whole number.
+    let widthPx = Int((sideLength * self.screenScale).rounded())
+    let heightPx = widthPx
 
     /// Number of bytes per row. Each pixel in the bitmap in this example is represented by 4 bytes: 8 bits each of red, green, blue, and alpha.
     let bitmapBytesPerRow = widthPx * bytesPerPixel
@@ -55,15 +63,7 @@ actor BitmapContextClient {
     // Copy the old drawing in before the transforms below, so both images are in raw pixel space
     // and no y-flip is needed.
     if let oldImage {
-      theContext.draw(
-        oldImage,
-        in: CGRect(
-          x: (widthPx - oldImage.width) / 2,
-          y: (heightPx - oldImage.height) / 2,
-          width: oldImage.width,
-          height: oldImage.height
-        )
-      )
+      theContext.drawCentered(oldImage)
     }
 
     // Scale by screen scale because the context is in pixels, not points.
@@ -83,7 +83,15 @@ actor BitmapContextClient {
     operation(context)
   }
 
+  /// Changes the drawing, and returns an image of the result.
+  func draw(_ operation: @Sendable (CGContext) -> Void) -> CGImage? {
+    operation(context)
+    revision += 1
+    return context.makeImage()
+  }
+
   func eraseDrawing() {
+    revision += 1
     context.clear(
       CGRect(
         origin: .zero,

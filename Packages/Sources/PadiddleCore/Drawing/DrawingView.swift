@@ -10,6 +10,9 @@ struct DrawingFeature {
   struct State: Equatable {
     @Trigger var erase
 
+    /// Saves the drawing for the next launch, if it has changed.
+    @Trigger var save
+
     var contextSideLength: CGFloat = 0
 
     /// Where the nib is right now, relative to the center point.
@@ -30,6 +33,9 @@ struct DrawingFeature {
     case onAppear
     case processMotion(PadiddleDeviceMotion)
 
+    /// The saved drawing is in the bitmap, which may have grown to fit it.
+    case drawingRestored(contextSideLength: CGFloat)
+
     #if DEBUG
     /// Replaces the drawing with the static calibration image. See `TestPattern`.
     case drawTestPattern
@@ -41,6 +47,9 @@ struct DrawingFeature {
 
   @Dependency(\.drawingLayerClient.layer)
   private var drawingLayer
+
+  @Dependency(\.drawingStorage)
+  private var drawingStorage
 
   @Dependency(\.deviceMotionClient)
   private var motionClient
@@ -112,7 +121,7 @@ struct DrawingFeature {
 
           let points = state.points
           store.addTask { [bitmapContext, colorGenerator, drawingLayer] in
-            await bitmapContext.contextOperation { context in
+            let image = await bitmapContext.draw { context in
               let pathSegment = CGPath.smoothedPathSegment(points: points)
               context.addPath(pathSegment)
               if let color = colorGenerator.color(at: coordinate).cgColor {
@@ -120,10 +129,19 @@ struct DrawingFeature {
               }
               context.strokePath()
             }
-            let image = await bitmapContext.contextOperation { $0.makeImage() }
             CATransaction.withoutAnimation {
               drawingLayer().contents = image
             }
+          }
+        }
+
+      case .drawingRestored(let contextSideLength):
+        // The screen may have changed while the drawing was loading, so don't shrink.
+        state.contextSideLength = max(state.contextSideLength, contextSideLength)
+        store.addTask { [drawingLayer, bitmapContext] in
+          let image = await bitmapContext.contextOperation { $0.makeImage() }
+          CATransaction.withoutAnimation {
+            drawingLayer().contents = image
           }
         }
 
@@ -150,12 +168,19 @@ struct DrawingFeature {
       }
     }
     .onTrigger(store.erase) { _ in
-      store.addTask { [drawingLayer, bitmapContext] in
+      store.addTask { [drawingLayer, bitmapContext, drawingStorage] in
         await bitmapContext.eraseDrawing()
         let image = await bitmapContext.contextOperation { $0.makeImage() }
         CATransaction.withoutAnimation {
           drawingLayer().contents = image
         }
+
+        await drawingStorage.saveInBackgroundTask(bitmapContext)
+      }
+    }
+    .onTrigger(store.save) { _ in
+      store.addTask { [bitmapContext, drawingStorage] in
+        await drawingStorage.saveInBackgroundTask(bitmapContext)
       }
     }
   }
