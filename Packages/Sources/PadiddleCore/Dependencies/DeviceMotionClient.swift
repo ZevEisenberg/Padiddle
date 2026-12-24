@@ -11,8 +11,10 @@ struct PadiddleDeviceMotion: Hashable, Codable {
   /// The yaw of the device in radians.
   var attitudeYaw: Double
 
-  var isSufficientMotionToHideHints: Bool {
-    abs(rotationRateZ) > .pi || abs(attitudeYaw) > .pi / 2
+  /// Whether the device is spinning quickly, or has turned more than 90° from `startingYaw`.
+  func isSufficientMotionToHideHints(startingYaw: Double) -> Bool {
+    // Yaw wraps at ±π, so compare directions rather than subtracting angles.
+    abs(rotationRateZ) > .pi || cos(attitudeYaw - startingYaw) < 0
   }
 
   static var zero: Self {

@@ -425,3 +425,15 @@ just the 9.
 - Don't put a trailing `//` comment on a line with `@DebugSnapshotIgnored`. The macro copies it into
   the generated code, which then doesn't compile.
 - Motion no longer emits a signpost every frame, because `RootFeature` only emits them for actions.
+
+## The spin prompt returns on every recording without a spin
+
+People don't get this app the first couple of times, so the spin prompt now shows whenever someone
+records without spinning, not just until their first successful spin per launch.
+
+- `HintFeature` observes `isRecording` for its whole lifetime. A successful spin used to end that.
+- Yaw is measured from wherever the device pointed when motion updates started, so after one spin it
+  can rest past the 90° threshold. Each recording therefore measures its turn from its own starting
+  yaw. Otherwise the prompt would be dismissed before it ever showed.
+- `RootFeature` restarts spin monitoring on the hint's `isRecordingChanged(true)`, not on the button
+  tap, so a spin can't be detected before the hint is ready to hear about it.

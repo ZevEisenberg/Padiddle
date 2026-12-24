@@ -151,4 +151,16 @@ struct DeviceMotionTests {
 
     try clock.checkSleeps()
   }
+
+  @Test(arguments: [
+    (startingYaw: 0.0, yaw: 1.5, isSufficient: false),
+    (startingYaw: 0.0, yaw: 1.6, isSufficient: true),
+    (startingYaw: 3.0, yaw: 3.0, isSufficient: false),
+    (startingYaw: 3.0, yaw: -3.0, isSufficient: false), // a small turn across the ±π seam
+    (startingYaw: 3.0, yaw: 1.0, isSufficient: true),
+  ])
+  func sufficientTurnIsRelativeToStartingYaw(startingYaw: Double, yaw: Double, isSufficient: Bool) {
+    let motion = PadiddleDeviceMotion(rotationRateZ: 0, attitudeYaw: yaw)
+    #expect(motion.isSufficientMotionToHideHints(startingYaw: startingYaw) == isSufficient)
+  }
 }

@@ -43,6 +43,8 @@ struct HintFeatureTests {
     store.expect {
       $0.hintState = .disabled
     }
+
+    await store.dismount()
   }
 //
 //  @Test

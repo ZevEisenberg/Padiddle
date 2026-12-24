@@ -8,6 +8,7 @@ struct DeviceMotionFeature {
 
   @CasePathable
   enum Action {
+    case recordingStarted
     case start
     case stop
   }
@@ -38,29 +39,41 @@ struct DeviceMotionFeature {
 
         if !state.isMonitoringForSufficientSpin {
           state.isMonitoringForSufficientSpin = true
-
-          store.addTask { sufficientSpinTimer.cancel() }
-          store.addTask(id: sufficientSpinTimer) {
-            for await _ in clock.timer(interval: .seconds(1.0 / 60)) {
-              if
-                let motion = await deviceMotionClient.deviceMotion(),
-                motion.isSufficientMotionToHideHints
-              {
-                try delegate(.spunSufficiently)
-                try store.modify {
-                  $0.isMonitoringForSufficientSpin = false
-                }
-                sufficientSpinTimer.cancel()
-              }
-            }
-          }
+          restartSpinMonitoring()
         }
+
+      case .recordingStarted:
+        // Restart even if already monitoring, so turning the device before recording doesn't count.
+        state.isMonitoringForSufficientSpin = true
+        restartSpinMonitoring()
 
       case .stop:
         state.isMonitoringForSufficientSpin = false
         store.addTask { sufficientSpinTimer.cancel() }
         store.addTask {
           await deviceMotionClient.stopMotionUpdates()
+        }
+      }
+    }
+  }
+
+  private func restartSpinMonitoring() {
+    store.addTask { sufficientSpinTimer.cancel() }
+    store.addTask(id: sufficientSpinTimer) {
+      var startingYaw: Double?
+      for await _ in clock.timer(interval: .seconds(1.0 / 60)) {
+        guard let motion = await deviceMotionClient.deviceMotion() else {
+          continue
+        }
+        let yaw = startingYaw ?? motion.attitudeYaw
+        startingYaw = yaw
+
+        if motion.isSufficientMotionToHideHints(startingYaw: yaw) {
+          try delegate(.spunSufficiently)
+          try store.modify {
+            $0.isMonitoringForSufficientSpin = false
+          }
+          sufficientSpinTimer.cancel()
         }
       }
     }

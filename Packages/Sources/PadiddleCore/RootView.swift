@@ -184,6 +184,13 @@ struct RootFeature {
           }
         }
 
+      case .toolbar(.hint(.isRecordingChanged(true))):
+        // Not on `.recordButtonTapped`: a spin detected before `HintFeature` handles the change
+        // would be forgotten, and the prompt would then show while the user is spinning.
+        store.addTask {
+          try store.send(.deviceMotion(.recordingStarted))
+        }
+
       case .deviceMotion,
            .drawing,
            .toolbar:

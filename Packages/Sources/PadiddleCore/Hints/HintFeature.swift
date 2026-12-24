@@ -17,6 +17,7 @@ struct HintFeature {
       case promptForRecord
       case waitToShowSpinPrompt
       case promptForSpin
+      /// The user has spun enough to not need a prompt, until `isRecording` next changes.
       case disabled
     }
   }
@@ -36,7 +37,6 @@ struct HintFeature {
 
   @Dependency(\DependencyValues.continuousClock) private var clock
 
-  @StoreTaskID var spunEnoughToHideSpinPrompt
   @StoreTaskID var waitToShowRecordPrompt
   @StoreTaskID var waitToShowSpinPrompt
 
@@ -53,7 +53,10 @@ struct HintFeature {
         ///  - _Not_ set the state to `disabled`, because the next time they start recording, we still want to be able to show the spin prompt if they don’t understand how spinning works.
         state.hintState = .waitToShowSpinPrompt
 
-        store.addTask { waitToShowRecordPrompt.cancel() }
+        store.addTask {
+          waitToShowRecordPrompt.cancel()
+          waitToShowSpinPrompt.cancel()
+        }
 
         if isRecording {
           store.addTask(id: waitToShowSpinPrompt) {
@@ -62,8 +65,6 @@ struct HintFeature {
               _ = try store.send(.showSpinPrompt)
             }
           }
-        } else {
-          store.addTask { waitToShowSpinPrompt.cancel() }
         }
 
       case .showRecordPrompt:
@@ -83,7 +84,7 @@ struct HintFeature {
       @SharedReader(.isRecording) var isRecording
       let obs = Observations { isRecording }
 
-      store.addTask(id: spunEnoughToHideSpinPrompt) {
+      store.addTask {
         for await value in obs.dropFirst() {
           try store.send(.isRecordingChanged(value))
         }
@@ -116,7 +117,6 @@ struct HintFeature {
       store.addTask {
         waitToShowRecordPrompt.cancel()
         waitToShowSpinPrompt.cancel()
-        spunEnoughToHideSpinPrompt.cancel()
       }
     }
   }

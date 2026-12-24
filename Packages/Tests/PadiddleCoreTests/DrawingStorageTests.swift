@@ -215,6 +215,7 @@ struct DrawingPersistenceFeatureTests {
     await store.receive(\.toolbar.hint.isRecordingChanged, timeout: .seconds(1)) {
       $0.toolbar.hint.hintState = .waitToShowSpinPrompt
     }
+    await store.receive(\.deviceMotion.recordingStarted, timeout: .seconds(1))
     #expect(storage.saveCount == 0)
 
     store.send(.toolbar(.recordButtonTapped)) {
@@ -257,6 +258,7 @@ struct DrawingPersistenceFeatureTests {
     await store.receive(\.toolbar.hint.isRecordingChanged, timeout: .seconds(1)) {
       $0.toolbar.hint.hintState = .waitToShowSpinPrompt
     }
+    await store.receive(\.deviceMotion.recordingStarted, timeout: .seconds(1))
     try store.drawing.processMotion(.zero)
     store.expect {
       $0.drawing.needToMoveNibToNewStartLocation = false
