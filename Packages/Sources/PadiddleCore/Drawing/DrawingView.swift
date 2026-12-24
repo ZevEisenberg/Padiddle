@@ -173,6 +173,8 @@ struct DrawingFeature {
             drawingLayer().contents = image
           }
         }
+      } else {
+        state.needToMoveNibToNewStartLocation = true
       }
     }
     .onTrigger(store.erase) { _ in

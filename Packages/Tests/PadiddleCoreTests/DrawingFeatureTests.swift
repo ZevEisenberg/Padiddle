@@ -41,6 +41,49 @@ struct DrawingFeatureTests {
     await store.dismount()
   }
 
+  /// The nib keeps moving while paused, so recording again must start a new stroke under it, not
+  /// join it to the end of the old one.
+  @Test
+  func recordingAgainAfterAPauseStartsANewStroke() async throws {
+    let bitmapContext = BitmapContextClient()
+    _ = await bitmapContext.ensureSideLength(844, screenScale: 1)
+
+    @Shared(.isRecording) var isRecording
+    $isRecording.withLock { $0 = true }
+
+    var state = DrawingFeature.State()
+    state.viewSize = CGSize(width: 390, height: 844)
+    state.contextSideLength = 844
+
+    let store = withDependencies {
+      $0.bitmapContextClient = bitmapContext
+    } operation: {
+      TestStore(initialState: state) {
+        DrawingFeature()
+      }
+    }
+
+    try store.processMotion(PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 0))
+    store.expect {
+      $0.needToMoveNibToNewStartLocation = false
+    }
+
+    $isRecording.withLock { $0 = false }
+    try store.processMotion(PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 1))
+    store.expect {
+      $0.needToMoveNibToNewStartLocation = true
+    }
+
+    $isRecording.withLock { $0 = true }
+    try store.processMotion(PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 2))
+    store.expect {
+      $0.needToMoveNibToNewStartLocation = false
+    }
+    #expect(store.points == Array(repeating: store.nibLocation, count: 4))
+
+    await store.dismount()
+  }
+
   /// Motion arrives every frame, so moving the nib must not touch the debug snapshot, or
   /// `_logChanges()` floods the log. `TestStore` diffs the same snapshot, so it would fail here.
   @Test

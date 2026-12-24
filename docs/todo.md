@@ -2,15 +2,6 @@
 
 Open work and open questions. Finished items move to [done.md](done.md).
 
-## Pausing and recording again draws a stray line
-
-Pause, turn the phone, then record again: a line joins the end of the old stroke to the start of the
-new one. Seen on a device 2026-12-24.
-
-`DrawingFeature` starts a new stroke only while `needToMoveNibToNewStartLocation` is `true`. It
-starts out `true`, but nothing sets it back after the first stroke. The pre-TCA app did that on every
-pause, in `pauseDrawing()`. Resetting it whenever `isRecording` changes to `false` should fix it.
-
 ## Re-prompt on resume after a completed recording
 
 Once the user has recorded and stopped, `HintFeature.State.hintState` is `.waitToShowSpinPrompt`,
