@@ -145,10 +145,10 @@ motion from `PadiddleCore/Resources/sample_drawing.json` to produce a determinis
 `-DebugTestPattern YES` launch argument (a checkbox in the `Padiddle` scheme) instead fills the
 canvas with a numbered grid, rings and diagonals on launch, for measuring the canvas's rotation,
 position and squish in screen recordings — see `Drawing/TestPattern.swift`. The
-root store emits `OSSignposter` events for every action from `RootFeature`'s first `Update`, and is
-wired with `RootFeature._logChanges()`. A commented-out `_printChanges` printer that filtered the
-noisy per-frame motion actions is still in `RootView.swift`, alongside a `#warning` about redoing
-that filtering the TCA 2 way.
+root store emits `OSSignposter` events for every action from `RootFeature`'s first `Update`, and
+`RootFeature.body` calls `_logChanges()`, which does nothing outside a feature's `body`. Keep
+per-frame work out of that log: use a `@Trigger` instead of an action, and mark state that changes
+every frame `@DebugSnapshotIgnored`.
 
 ## Planned work
 

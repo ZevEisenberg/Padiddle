@@ -403,3 +403,25 @@ motion starts.
   features needed it.
 - After editing the pins in `Package.resolved` by hand, Xcode kept building the old checkouts until
   the project was reopened, and then needed File ▸ Packages to clear a stale checkout error.
+
+## Action-log noise
+
+### Root logging was silently off
+
+`_logChanges()` only works inside a feature's `body`, where TCA has a debug configuration in scope.
+`RootFeature._logChanges()` was called in the store's builder closure in `RootView`, where it does
+nothing, so only `ToolbarFeature` was logging. It now runs in `RootFeature.body`, and the root's log
+covers the toolbar too.
+
+### Keeping per-frame work out of the log
+
+With root logging on, ten seconds on the simulator logged 565 entries, 9 of them useful. Now it's
+just the 9.
+
+- Sending an action always logs. Triggers, bindings, `modify` and `onChange` log only when the state's
+  debug snapshot changes. So `processMotion` is a `@Trigger`, not an action.
+- `nibLocation`, `points` and `invalidateDrawingWhenThisChanges` are `@DebugSnapshotIgnored`.
+  `TestStore` compares the same snapshot, so tests have to check those properties directly.
+- Don't put a trailing `//` comment on a line with `@DebugSnapshotIgnored`. The macro copies it into
+  the generated code, which then doesn't compile.
+- Motion no longer emits a signpost every frame, because `RootFeature` only emits them for actions.

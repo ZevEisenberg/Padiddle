@@ -2,13 +2,6 @@
 
 Open work and open questions. Finished items move to [done.md](done.md).
 
-## Release blockers
-
-These must be fixed or verified before the next release:
-
-- [Reduce the action-log noise the TCA 2 way](#reduce-the-action-log-noise-the-tca-2-way) (the
-  `#warning` in `RootView.swift`)
-
 ## Re-prompt on resume after a completed recording
 
 Once the user has recorded and stopped, `HintFeature.State.hintState` is `.waitToShowSpinPrompt`,
@@ -52,14 +45,6 @@ Watch out for two things when doing this:
   can never come back.
 - `DeviceMotionFeature` sets `isMonitoringForSufficientSpin = false` after a successful spin and
   only restarts monitoring on the next `.start`. It needs to re-arm per recording session too.
-
-## Reduce the action-log noise the TCA 2 way
-
-`RootView.swift` carries a `#warning`: the old `_printChanges` printer that filtered out the noisy
-per-frame `.drawing(.updateMotion)` / `.drawing(.processMotion)` actions is commented out, and
-`_logChanges()` currently logs everything. TCA 2 has action/trigger/delegate/event/private
-distinctions that should make most of that noise not be actions at all — redo the filtering by
-moving the per-frame motion path off the action channel instead of filtering it after the fact.
 
 ## Revisit the TCA26 pin
 

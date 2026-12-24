@@ -36,6 +36,7 @@ struct RootFeature {
   @Dependency(\.drawingStorage) var drawingStorage
 
   var body: some FeatureProtocol<State, Action> {
+    let _ = Self._logChanges() // swiftlint:disable:this redundant_discardable_let
     Update { _, action in
       switch action {
       case .screenChanged(let metrics):
@@ -157,7 +158,7 @@ struct RootFeature {
           let motions = try JSONDecoder().decode([PadiddleDeviceMotion].self, from: data)
 
           for motion in motions {
-            try store.send(.drawing(.processMotion(motion)))
+            try store.drawing.processMotion(motion)
           }
           Shared(.isRecording).withLock { $0 = false }
         }
@@ -183,23 +184,6 @@ struct RootFeature {
 public struct RootView: View {
   @State private var store = StoreOf<RootFeature>(initialState: .init()) {
     RootFeature()
-
-    // swiftlint:disable:next redundant_discardable_let
-    let _ = RootFeature._logChanges()
-    // swiftformat:disable:previous redundantLet
-
-    #warning("TODO: use action/trigger/delegation/event/private stuff to reduce noise instead of doing it the old way")
-
-//    let _ = RootFeature._printChanges(.init(printChange: { receivedAction, oldState, newState in
-//      switch receivedAction {
-//      case .drawing(.updateMotion),
-//           .drawing(.processMotion):
-//        // noisy things
-//        break
-//      default:
-//        _ReducerPrinter.customDump.printChange(receivedAction: receivedAction, oldState: oldState, newState: newState)
-//      }
-//    }))
   }
 
   @Environment(\.scenePhase)

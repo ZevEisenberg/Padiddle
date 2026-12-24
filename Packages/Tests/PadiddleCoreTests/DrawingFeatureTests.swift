@@ -10,7 +10,7 @@ struct DrawingFeatureTests {
   /// On a non-square screen, a stroke must land on the nib, not shifted by the difference between
   /// the screen and the canvas square.
   @Test
-  func strokeStartsUnderTheNibOnANonSquareScreen() async {
+  func strokeStartsUnderTheNibOnANonSquareScreen() async throws {
     let bitmapContext = BitmapContextClient()
     _ = await bitmapContext.ensureSideLength(844, screenScale: 1)
 
@@ -31,11 +31,34 @@ struct DrawingFeatureTests {
 
     // No spin, so the radius is 0 and the nib sits at the center of the square.
     let center = CGPoint(x: 422, y: 422)
-    store.send(.processMotion(.zero)) {
-      $0.nibLocation = center
+    try store.processMotion(.zero)
+    store.expect {
       $0.needToMoveNibToNewStartLocation = false
-      $0.points = Array(repeating: center, count: 4)
     }
+    #expect(store.nibLocation == center)
+    #expect(store.points == Array(repeating: center, count: 4))
+
+    await store.dismount()
+  }
+
+  /// Motion arrives every frame, so moving the nib must not touch the debug snapshot, or
+  /// `_logChanges()` floods the log. `TestStore` diffs the same snapshot, so it would fail here.
+  @Test
+  func movingTheNibIsNotLogged() async throws {
+    var state = DrawingFeature.State()
+    state.viewSize = CGSize(width: 390, height: 844)
+    state.contextSideLength = 844
+
+    let store = TestStore(initialState: state) {
+      DrawingFeature()
+    }
+
+    try store.processMotion(PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 2))
+    let firstLocation = store.nibLocation
+    #expect(firstLocation != .zero)
+
+    try store.processMotion(PadiddleDeviceMotion(rotationRateZ: 5, attitudeYaw: 2.5))
+    #expect(store.nibLocation != firstLocation)
 
     await store.dismount()
   }

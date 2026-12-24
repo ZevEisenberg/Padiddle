@@ -10,28 +10,36 @@ struct DrawingFeature {
   struct State {
     @Trigger var erase
 
+    /// Moves the nib, and draws if recording. This is a trigger because it fires on every frame, and
+    /// `_logChanges()` logs every action, but logs a trigger only if it changes the debug snapshot.
+    @Trigger<PadiddleDeviceMotion> var processMotion
+
     /// Saves the drawing for the next launch, if it has changed.
     @Trigger var save
 
     var contextSideLength: CGFloat = 0
 
+    // The `@DebugSnapshotIgnored` properties change every frame, which would flood `_logChanges()`.
+
     /// Where the nib is right now, relative to the center point.
+    @DebugSnapshotIgnored
     var nibLocation: CGPoint = .zero
 
     var needToMoveNibToNewStartLocation = true
 
     /// A rolling buffer of the last _n_ points recorded. Used for Bézier path smoothing.
+    @DebugSnapshotIgnored
     var points = Array(repeating: CGPoint.zero, count: 4)
 
     /// The size of the drawing view in points.
     var viewSize: CGSize?
 
+    @DebugSnapshotIgnored
     var invalidateDrawingWhenThisChanges: Int = 0
   }
 
   enum Action {
     case onAppear
-    case processMotion(PadiddleDeviceMotion)
 
     /// The saved drawing is in the bitmap, which may have grown to fit it.
     case drawingRestored(contextSideLength: CGFloat)
@@ -81,60 +89,6 @@ struct DrawingFeature {
           }
         }
 
-      case .processMotion(let motion):
-        guard let viewSize = state.viewSize else {
-          return
-        }
-
-        // Uncomment to record new drawing data
-        //      if isRecording {
-        //        let motionData = try! JSONEncoder().encode(motion)
-        //        print("motionLog:", String(decoding: motionData, as: UTF8.self))
-        //      }
-
-        let zRotation = motion.rotationRateZ
-        let maxRadius = max(viewSize.width, viewSize.height) / 2
-        let radius = maxRadius / 30 * abs(zRotation)
-
-        // Yaw is on the range [-π...π]. Remap to [0...π]
-        let theta = motion.attitudeYaw + .pi
-
-        let coordinate = ColorGenerator.Coordinate(
-          radius: radius,
-          theta: theta,
-          maxRadius: maxRadius
-        )
-
-        let contextSideLength = state.contextSideLength
-        let x = radius * cos(theta) + contextSideLength / 2
-        let y = radius * sin(theta) + contextSideLength / 2
-        let point = CGPoint(x: x, y: y)
-
-        state.nibLocation = point
-        if isRecording {
-          if state.needToMoveNibToNewStartLocation {
-            state.restart(at: point)
-            state.needToMoveNibToNewStartLocation = false
-          } else {
-            state.addPoint(point)
-          }
-
-          let points = state.points
-          store.addTask { [bitmapContext, colorGenerator, drawingLayer] in
-            let image = await bitmapContext.draw { context in
-              let pathSegment = CGPath.smoothedPathSegment(points: points)
-              context.addPath(pathSegment)
-              if let color = colorGenerator.color(at: coordinate).cgColor {
-                context.setStrokeColor(color)
-              }
-              context.strokePath()
-            }
-            CATransaction.withoutAnimation {
-              drawingLayer().contents = image
-            }
-          }
-        }
-
       case .drawingRestored(let contextSideLength):
         // The screen may have changed while the drawing was loading, so don't shrink.
         state.contextSideLength = max(state.contextSideLength, contextSideLength)
@@ -163,7 +117,61 @@ struct DrawingFeature {
     .onChange(of: store.invalidateDrawingWhenThisChanges) { _, _, _ in
       store.addTask {
         if let deviceMotion = await motionClient.deviceMotion() {
-          try store.send(.processMotion(deviceMotion))
+          try store.processMotion(deviceMotion)
+        }
+      }
+    }
+    .onTrigger(store.processMotion) { motion, state in
+      guard let viewSize = state.viewSize else {
+        return
+      }
+
+      // Uncomment to record new drawing data
+      //      if isRecording {
+      //        let motionData = try! JSONEncoder().encode(motion)
+      //        print("motionLog:", String(decoding: motionData, as: UTF8.self))
+      //      }
+
+      let zRotation = motion.rotationRateZ
+      let maxRadius = max(viewSize.width, viewSize.height) / 2
+      let radius = maxRadius / 30 * abs(zRotation)
+
+      // Yaw is on the range [-π...π]. Remap to [0...π]
+      let theta = motion.attitudeYaw + .pi
+
+      let coordinate = ColorGenerator.Coordinate(
+        radius: radius,
+        theta: theta,
+        maxRadius: maxRadius
+      )
+
+      let contextSideLength = state.contextSideLength
+      let x = radius * cos(theta) + contextSideLength / 2
+      let y = radius * sin(theta) + contextSideLength / 2
+      let point = CGPoint(x: x, y: y)
+
+      state.nibLocation = point
+      if isRecording {
+        if state.needToMoveNibToNewStartLocation {
+          state.restart(at: point)
+          state.needToMoveNibToNewStartLocation = false
+        } else {
+          state.addPoint(point)
+        }
+
+        let points = state.points
+        store.addTask { [bitmapContext, colorGenerator, drawingLayer] in
+          let image = await bitmapContext.draw { context in
+            let pathSegment = CGPath.smoothedPathSegment(points: points)
+            context.addPath(pathSegment)
+            if let color = colorGenerator.color(at: coordinate).cgColor {
+              context.setStrokeColor(color)
+            }
+            context.strokePath()
+          }
+          CATransaction.withoutAnimation {
+            drawingLayer().contents = image
+          }
         }
       }
     }
@@ -186,7 +194,7 @@ struct DrawingFeature {
   }
 }
 
-// Points are already in context coordinates: `.processMotion` centers them on the square context,
+// Points are already in context coordinates: `processMotion` centers them on the square context,
 // not on `viewSize`, which is the (usually non-square) screen.
 extension DrawingFeature.State {
   mutating func addPoint(_ point: CGPoint) {
