@@ -5,6 +5,7 @@ import Utilities
 @Feature
 struct HintFeature {
   struct State {
+    @Trigger var pause
     @Trigger var spunEnoughToHidePrompt
     @Trigger var start
 
@@ -104,6 +105,10 @@ struct HintFeature {
           _ = try store.send(.showRecordPrompt)
         }
       }
+    }
+    .onTrigger(store.pause) { _ in
+      // `hintState` stays at `.waitToShowRecordPrompt`, so the next `start` restarts the countdown.
+      store.addTask { waitToShowRecordPrompt.cancel() }
     }
     .onTrigger(store.spunEnoughToHidePrompt) { state in
       state.hintState = .disabled

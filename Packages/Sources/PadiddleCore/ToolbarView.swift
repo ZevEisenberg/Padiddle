@@ -128,12 +128,17 @@ struct ToolbarFeature {
     }
     .onChange(of: store.destination == nil) { _, isDismissed, _ in
       // The toolbar is never fully removed from the hierarchy, so its view lifecycle doesn't fire
-      // when a sheet or popover over it goes away. Remind the user again once they're back.
-      guard isDismissed, !disableHintsForTesting else {
+      // when a sheet or popover over it comes or goes. Hold the reminder while the user is busy
+      // there, and remind them again once they're back.
+      guard !disableHintsForTesting else {
         return
       }
       store.addTask {
-        try store.hint.start()
+        if isDismissed {
+          try store.hint.start()
+        } else {
+          try store.hint.pause()
+        }
       }
     }
     .ifLet(\.destination) {

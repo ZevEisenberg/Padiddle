@@ -127,11 +127,14 @@ struct RootFeature {
         state.toolbar.interfaceOrientation = orientation
 
       case .scenePhaseChanged(let phase):
+        let isShowingSheet = state.toolbar.destination != nil
         store.addTask {
           switch phase {
           case .active:
             try store.send(.deviceMotion(.start))
-            try store.toolbar.hint.start()
+            if !isShowingSheet {
+              try store.toolbar.hint.start()
+            }
           case .inactive,
                .background:
             try store.send(.deviceMotion(.stop))

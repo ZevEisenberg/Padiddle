@@ -57,6 +57,46 @@ struct ToolbarFeatureTests {
   }
 
   @Test
+  func colorPickerHoldsRecordPrompt() async {
+    @Shared(.colorGenerator) var colorGenerator = .blackWidow
+
+    let clock = TestClock()
+    let store = withDependencies {
+      $0.continuousClock = clock
+    } operation: {
+      TestStore(
+        initialState: .init(
+          colorGenerator: $colorGenerator
+        )
+      ) {
+        ToolbarFeature(delegate: { _ in })
+      } changes: {
+        $0.hint.hintState = .waitToShowRecordPrompt
+      }
+    }
+
+    await clock.advance(by: .seconds(1))
+    store.send(.colorButtonTapped) {
+      $0.destination = .colorPicker(.init(currentSelection: ColorGenerator.blackWidow.id))
+    }
+
+    // An unexpected `showRecordPrompt` here would fail the exhaustive store.
+    await clock.advance(by: HintFeature.Design.waitForRecordTimeout * 2)
+    #expect(store.hint.hintState == .waitToShowRecordPrompt)
+
+    store.send(.destination(.colorPicker(.delegate(.cancelTapped)))) {
+      $0.destination = nil
+    }
+
+    await clock.advance(by: HintFeature.Design.waitForRecordTimeout)
+    await store.receive(\.hint.showRecordPrompt) {
+      $0.hint.hintState = .promptForRecord
+    }
+
+    await store.dismount()
+  }
+
+  @Test
   func colorPickerPick() {
     @Shared(.colorGenerator) var colorGenerator = .monsters
     let store = withDependencies {
