@@ -197,8 +197,8 @@ struct DrawingView: View {
           .stroke(Color(UIColor.systemBackground), lineWidth: 1)
           .fill(Color(UIColor.label))
           .frame(width: brushDiameter)
-          .alignmentGuide(.top) { $0[.center] }
-          .alignmentGuide(.leading) { $0[.center] }
+          .alignmentGuide(.top) { $0[VerticalAlignment.center] }
+          .alignmentGuide(.leading) { $0[HorizontalAlignment.center] }
           .offset(store.nibLocation)
       }
       .onAppear {
