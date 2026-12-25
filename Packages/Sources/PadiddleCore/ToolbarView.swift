@@ -282,15 +282,25 @@ private extension ToolbarView {
         .accessibilityLabel(Text(.erase))
         .frame(size: Design.buttonSize)
     }
-    .confirmationDialog(
-      item: $store.scope(\.destination)
-        .clearConfirmation
-    ) { _ in
-      Text(.eraseDrawing)
-    } actions: { _ in
-      Button(.erase, role: .destructive) {
-        store.send(.destination(.clearConfirmation(.eraseDrawingTapped)))
+    // Not a `confirmationDialog`, which waits for its dismissal animation, over half a second, before
+    // running the button's action.
+    .popover(
+      item: $store.scope(\.destination).clearConfirmation,
+      arrowEdge: .bottom // On iOS, this is the popover's edge, so the arrow points down.
+    ) { store in
+      Button(role: .destructive) {
+        store.send(.eraseDrawingTapped)
+      } label: {
+        Text(.erase)
+          .font(.body)
+          .frame(width: 176, height: 34)
       }
+      .buttonStyle(.bordered)
+      .buttonBorderShape(.capsule)
+      .tint(.red)
+      .accessibilityHint(Text(.eraseDrawing))
+      .padding()
+      .presentationCompactAdaptation(.popover)
     }
   }
 

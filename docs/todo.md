@@ -32,12 +32,6 @@ already had to chase one breaking change mid-stream. Switch to an exact tag once
 one. `swift-dependencies` is on `branch: "clocks-2"` only because `TCA26` requires it; move it back to
 a release when `TCA26` does.
 
-## Erase feels sluggish
-
-Erase works (confirmed on device 2026-12-06), but there's a slight lag between confirming and the
-drawing clearing. Find where the time goes: the `store.addTask` hop in `ToolbarFeature`, the
-trigger through `RootFeature`, or the dialog's dismissal animation.
-
 ## Drawing turns 90° when moving between the Duo's inner and cover displays (minor)
 
 Folding or unfolding the Duo turns the drawing 90° relative to the hardware. Probably because the

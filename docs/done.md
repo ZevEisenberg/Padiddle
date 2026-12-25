@@ -437,3 +437,13 @@ records without spinning, not just until their first successful spin per launch.
   yaw. Otherwise the prompt would be dismissed before it ever showed.
 - `RootFeature` restarts spin monitoring on the hint's `isRecordingChanged(true)`, not on the button
   tap, so a spin can't be detected before the hint is ready to hear about it.
+
+## Erase confirmation is a popover, not a `confirmationDialog`
+
+Erase lagged because SwiftUI runs a `confirmationDialog` button's action about 0.55 s after the
+finger lifts, apparently once the dialog has finished dismissing. Our own path, from the action to
+the cleared layer, took 20 to 30 ms. A button in a `.popover` runs its action within a few
+milliseconds. Measured on the iPhone 18 Pro simulator, 2026-12-24.
+
+On iOS, `arrowEdge` is the edge of the popover, not of the anchor as the documentation says. `.bottom`
+puts the popover above the button. `.top` puts it below, where the toolbar leaves no room for it.
