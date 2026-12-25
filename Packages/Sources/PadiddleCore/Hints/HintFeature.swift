@@ -9,7 +9,8 @@ struct HintFeature {
     @Trigger var spunEnoughToHidePrompt
     @Trigger var start
 
-    var hintState: HintState = .initial
+    /// Screenshot runs start out `disabled`, so a slow one can't catch the record prompt.
+    var hintState: HintState = UserDefaults.standard.bool(forKey: "FASTLANE_SNAPSHOT") ? .disabled : .initial
 
     enum HintState {
       case initial
