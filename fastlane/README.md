@@ -39,6 +39,14 @@ Take screenshots for the App Store
 
 Take screenshots for the website
 
+### ios check_version
+
+```sh
+[bundle exec] fastlane ios check_version
+```
+
+Check that App Store Connect will accept builds of the current version
+
 ### ios beta
 
 ```sh

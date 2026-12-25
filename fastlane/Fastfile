@@ -62,6 +62,44 @@ def load_asc_api_key
   )
 end
 
+# Once Apple approves a version, App Store Connect rejects any more builds of it, or of anything lower.
+# Without this check, that error only appears after the archive has been built and uploaded.
+# The new version doesn't have to exist in App Store Connect yet: TestFlight accepts any higher
+# number, and upload_to_app_store creates the App Store version.
+def ensure_version_accepts_builds
+  states = Spaceship::ConnectAPI::AppStoreVersion::AppVersionState
+  approved_states = [
+    states::ACCEPTED,
+    states::PENDING_APPLE_RELEASE,
+    states::PENDING_DEVELOPER_RELEASE,
+    states::PROCESSING_FOR_DISTRIBUTION,
+    states::READY_FOR_DISTRIBUTION,
+    states::REPLACED_WITH_NEW_VERSION,
+  ]
+
+  project = Xcodeproj::Project.open(File.expand_path("../Padiddle.xcodeproj", __dir__))
+  version = project.build_configuration_list["Release"].build_settings.fetch("MARKETING_VERSION")
+
+  bundle_id = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
+  app = Spaceship::ConnectAPI::App.find(bundle_id)
+  UI.user_error!("Couldn't find #{bundle_id} in App Store Connect.") if app.nil?
+
+  latest_approved = app
+    .get_app_store_versions(filter: { platform: Spaceship::ConnectAPI::Platform::IOS })
+    .select { |v| approved_states.include?(v.app_version_state) }
+    .map(&:version_string)
+    .max_by { |v| Gem::Version.new(v) }
+
+  if latest_approved && Gem::Version.new(version) <= Gem::Version.new(latest_approved)
+    UI.user_error!(<<~MSG)
+      App Store Connect won't accept builds of #{version}, because #{latest_approved} is already approved.
+      Raise MARKETING_VERSION in the Padiddle project's build settings (Debug and Release).
+    MSG
+  end
+
+  UI.success("Version #{version} can accept builds (latest approved: #{latest_approved || 'none'}).")
+end
+
 # Archiving needs this as well as exporting: it signs with the development profile, which goes stale
 # when the development certificate is renewed. gym doesn't pass the App Store Connect key to
 # xcodebuild, so signing uses the Apple account in Xcode; "No Accounts" means signing in there again.
@@ -153,6 +191,12 @@ platform :ios do
     frameit
   end
 
+  desc "Check that App Store Connect will accept builds of the current version"
+  lane :check_version do
+    load_asc_api_key
+    ensure_version_accepts_builds
+  end
+
   desc "Submit a new Beta Build to Apple TestFlight"
   desc "This will also make sure the profile is up to date"
   lane :beta do
@@ -160,6 +204,7 @@ platform :ios do
 
     # Before the build, so the 1Password prompt appears while someone is still at the keyboard.
     load_asc_api_key
+    ensure_version_accepts_builds
 
     build_app(
       scheme: "Padiddle",
@@ -180,6 +225,7 @@ platform :ios do
 
     # Before the screenshots, so the 1Password prompt appears while someone is still at the keyboard.
     load_asc_api_key
+    ensure_version_accepts_builds
 
     # https://github.com/fastlane/fastlane/issues/22193
     ENV["SPACESHIP_SCREENSHOT_UPLOAD_TIMEOUT"] = "1"
