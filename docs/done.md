@@ -304,8 +304,8 @@ swift-package-list 5, Ruby 4.0.10, fastlane 2.242.0).
 - fastlane now declares the gems Ruby unbundled (abbrev, base64, benchmark, nkf, ostruct, …), so the
   `Gemfile` is back to just `gem 'fastlane'`.
 - The `release` lane had a literal `???` placeholder for the app-specific password, which was a
-  syntax error that broke every lane. It now requires `FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD`
-  in the environment; see the 1Password item in [todo.md](todo.md).
+  syntax error that broke every lane. `release` and `beta` now read an App Store Connect API key
+  from 1Password instead.
 
 ## Erase doesn't erase
 

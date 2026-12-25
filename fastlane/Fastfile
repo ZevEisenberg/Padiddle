@@ -15,6 +15,53 @@ fastlane_version "1.96.0"
 
 default_platform :ios
 
+# 1Password references for the App Store Connect API key.
+# private_key holds the base64 of the .p8 file, because a single-line 1Password field strips the
+# PEM's newlines.
+OP_ASC_KEY_ID      = "op://Private/Fastlane ASC API Key/key_id"
+OP_ASC_ISSUER_ID   = "op://Private/Fastlane ASC API Key/issuer_id"
+OP_ASC_PRIVATE_KEY = "op://Private/Fastlane ASC API Key/private_key"
+
+# `log: false` keeps the secret out of fastlane's output. Quotes here have to be straight: fastlane
+# replaces curly ones in a Fastfile and warns about them on every run.
+def op_read(reference)
+  explain_failure = lambda do |op_error|
+    UI.user_error!(<<~MSG)
+      Couldn't read #{reference} from 1Password:
+
+        #{op_error.strip}
+
+      Check that Settings → Developer → "Integrate with 1Password CLI" is on in the 1Password app,
+      and that the OP_ASC_* references at the top of the Fastfile match the item.
+    MSG
+  end
+
+  sh(
+    "op", "read", "--no-newline", reference,
+    step_name: "1Password: read #{reference.split('/').last}",
+    log: false,
+    separate_stderr: true,
+    error_callback: explain_failure
+  )
+rescue Errno::ENOENT
+  UI.user_error!(<<~MSG)
+    The 1Password CLI (`op`) isn't installed, so the App Store Connect API key can't be read.
+
+      1. brew install 1password-cli
+      2. In the 1Password app, turn on Settings → Developer → "Integrate with 1Password CLI".
+  MSG
+end
+
+# Later actions in the lane pick the key up from the lane context.
+def load_asc_api_key
+  app_store_connect_api_key(
+    key_id: op_read(OP_ASC_KEY_ID),
+    issuer_id: op_read(OP_ASC_ISSUER_ID),
+    key_content: op_read(OP_ASC_PRIVATE_KEY),
+    is_key_content_base64: true
+  )
+end
+
 platform :ios do
   before_all do
     # ENV["SLACK_URL"] = "https://hooks.slack.com/services/..."
@@ -105,6 +152,10 @@ platform :ios do
   desc "This will also make sure the profile is up to date"
   lane :beta do
     # match(type: "appstore") # more information: https://codesigning.guide
+
+    # Before the build, so the 1Password prompt appears while someone is still at the keyboard.
+    load_asc_api_key
+
     build_app(
       scheme: "Padiddle",
       include_symbols: true,
@@ -120,10 +171,8 @@ platform :ios do
   lane :release do
     # match(type: "appstore")
 
-    # Get it from 1Password and pass it in the environment; don't commit it.
-    unless ENV['FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD']
-      UI.user_error!("Set FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD (from 1Password) before running this lane.")
-    end
+    # Before the screenshots, so the 1Password prompt appears while someone is still at the keyboard.
+    load_asc_api_key
 
     # https://github.com/fastlane/fastlane/issues/22193
     ENV["SPACESHIP_SCREENSHOT_UPLOAD_TIMEOUT"] = "1"
@@ -139,7 +188,8 @@ platform :ios do
       force: true,
       skip_metadata: false,
       skip_screenshots: false,
-      skip_binary_upload: false
+      skip_binary_upload: false,
+      precheck_include_in_app_purchases: false # precheck can't check these with an API key, and fails if asked to
     )
   end
 

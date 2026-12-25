@@ -47,13 +47,3 @@ support it. Things to work out: which presets benefit, whether `ColorGenerator` 
 a way that can express P3 (for example, extended-range components), and whether the drawing bitmap
 (`CGColorSpaceCreateDeviceRGB()`, 8 bits per component) and the PNG export need a P3 color space
 too, or the extra range is clamped away.
-
-## Read release credentials from 1Password in fastlane
-
-The `release` lane currently stops unless `FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD` is set in
-the environment, which means copying it out of 1Password by hand each time. Instead, have the
-Fastfile read credentials itself with the 1Password CLI, using
-an `op_read(reference)` helper that runs `op read op://…` with `log: false` and explains how to
-install and enable `op` when it's missing. It could read an App Store Connect API key (key ID,
-issuer ID and base64 of the `.p8`) rather than an app-specific password; consider switching to that
-too, since `upload_to_app_store` and `pilot` both accept an API key.
