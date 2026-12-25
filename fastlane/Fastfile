@@ -62,6 +62,11 @@ def load_asc_api_key
   )
 end
 
+# Archiving needs this as well as exporting: it signs with the development profile, which goes stale
+# when the development certificate is renewed. gym doesn't pass the App Store Connect key to
+# xcodebuild, so signing uses the Apple account in Xcode; "No Accounts" means signing in there again.
+ALLOW_PROVISIONING_UPDATES = "-allowProvisioningUpdates"
+
 platform :ios do
   before_all do
     # ENV["SLACK_URL"] = "https://hooks.slack.com/services/..."
@@ -159,7 +164,9 @@ platform :ios do
     build_app(
       scheme: "Padiddle",
       include_symbols: true,
-      include_bitcode: true
+      include_bitcode: true,
+      xcargs: ALLOW_PROVISIONING_UPDATES,
+      export_xcargs: ALLOW_PROVISIONING_UPDATES
     )
     pilot
 
@@ -182,7 +189,8 @@ platform :ios do
       scheme: "Padiddle",
       include_symbols: true,
       include_bitcode: true,
-      export_xcargs: '-allowProvisioningUpdates'
+      xcargs: ALLOW_PROVISIONING_UPDATES,
+      export_xcargs: ALLOW_PROVISIONING_UPDATES
     )
     upload_to_app_store(
       force: true,
