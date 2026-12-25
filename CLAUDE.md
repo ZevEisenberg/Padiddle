@@ -159,10 +159,14 @@ looks unfinished — it may be deliberate.
 ## Screenshots
 
 ```sh
-bundle exec fastlane screenshots            # App Store, 4 devices × 6 languages
-bundle exec fastlane screenshotsForWebsite  # framed marketing shots
+bundle exec fastlane screenshots            # App Store: iPhone, iPad, Duo (both displays) × 6 languages
+bundle exec fastlane screenshotsForWebsite  # framed marketing shot, iPhone only
 ```
 
 Screenshot runs set `FASTLANE_SNAPSHOT=YES`; a build phase then copies
 `Screenshots/ScreenshotPersistedImage-*.png` into the app bundle and `DrawingFeature` loads the
 matching one instead of drawing live, so screenshots are reproducible.
+
+The images are LFS-tracked. The file name's number is the longest side of the screen in pixels. A
+device whose size has no image gets a blank canvas, not an error. The images are all center crops of
+the 2868 one, so make a missing size the same way (`magick … -gravity center -crop NxN+0+0 +repage`).

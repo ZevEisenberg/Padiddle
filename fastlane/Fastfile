@@ -105,8 +105,30 @@ end
 # xcodebuild, so signing uses the Apple account in Xcode; "No Accounts" means signing in there again.
 ALLOW_PROVISIONING_UPDATES = "-allowProvisioningUpdates"
 
+# XCUITest saves the Duo's inner display sideways, with an EXIF orientation tag, and one pixel smaller
+# in each dimension than App Store Connect accepts. Apply the tag, then repeat the edge pixels to fill
+# the full size.
+def fix_duo_inner_screenshots
+  paths = Dir.glob(File.expand_path("screenshots/*/iPhone Duo-inner-*.png", __dir__))
+  UI.user_error!("Found no screenshots of the iPhone Duo's inner display") if paths.empty?
+
+  paths.each do |path|
+    sh(
+      "magick", path,
+      "-auto-orient", "+repage",
+      "-virtual-pixel", "edge", "-filter", "point",
+      "-define", "distort:viewport=2853x2007+0+0", "-distort", "SRT", "0", "+repage",
+      path,
+      log: false
+    )
+  end
+end
+
 platform :ios do
   before_all do
+    # The default is 3 seconds, which isn't enough when the Mac is busy, and running out fails the lane.
+    ENV["FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT"] ||= "30"
+
     # ENV["SLACK_URL"] = "https://hooks.slack.com/services/..."
   end
 
@@ -124,6 +146,7 @@ platform :ios do
     run_tests(
       scheme: "Screenshots",
       configuration: "Debug",
+      build_for_testing: true,
       derived_data_path: ".build/DerivedData",
       xcargs: "-skipPackagePluginValidation"
     )
@@ -135,10 +158,10 @@ platform :ios do
       clear_previous_screenshots: true,
       erase_simulator: false, # prevent Apple Intelligence alert, which only appears after a simulator wipe
       devices: [
-        "iPhone SE (3rd generation)",
-        "iPhone 14",
-        "iPhone 11 Pro Max", # 6.5-inch screen requirement
-        "iPad Pro (12.9-inch) (3rd generation)",
+        # App Store Connect scales these down for smaller iPhones and iPads.
+        "iPhone 18 Pro Max",
+        "iPad Pro 13-inch (M5)",
+        "iPhone Duo", # The UI test captures both displays.
       ],
       languages: [
         "en-US",
@@ -148,21 +171,12 @@ platform :ios do
         "zh-Hans",
         "zh-Hant",
       ],
+      # On the Duo, sheets show the status bar.
+      override_status_bar: true,
+      override_status_bar_arguments: "--time 09:41 --dataNetwork wifi --wifiMode active --wifiBars 3 " \
+        "--cellularMode active --operatorName '' --cellularBars 4 --batteryState discharging --batteryLevel 100",
     )
-
-    # Prepend iPad screenshots with magic string to disambiguate them so they upload to the right slot on App Store Connect
-    # https://docs.fastlane.tools/actions/deliver/#uploading-screenshots-for-ipad-pro-129-inch-3rd-generation
-
-    # n.b. `pwd` is Padiddle/fastlane/
-    Dir.glob('screenshots/**/iPad Pro*.png') do |ipad_screenshot_filename_with_path|
-      puts "doing {ipad_screenshot_filename_with_path}"
-      folder_path = File.dirname(ipad_screenshot_filename_with_path)
-      new_filename = "IPAD_PRO_3GEN_129 " + File.basename(ipad_screenshot_filename_with_path) + ".png"
-
-      new_path_with_filename = File.join(folder_path, new_filename)
-
-      File.rename(ipad_screenshot_filename_with_path, new_path_with_filename)
-    end
+    fix_duo_inner_screenshots
   end
 
   desc "Take screenshots for the website"
@@ -171,6 +185,7 @@ platform :ios do
     run_tests(
       scheme: "Screenshots",
       configuration: "Debug",
+      build_for_testing: true,
       derived_data_path: ".build/DerivedData",
       xcargs: "-skipPackagePluginValidation"
     )
@@ -182,8 +197,7 @@ platform :ios do
       clear_previous_screenshots: true,
       erase_simulator: false, # prevent Apple Intelligence alert, which only appears after a simulator wipe
       devices: [
-        "iPhone 14",
-        "iPad Pro (11-inch) (3rd generation)",
+        "iPhone 17", # frameit has no frames for the iPhone 18 models.
       ],
       languages: ["en-US"],
       output_directory: "fastlane/screenshots_for_website"

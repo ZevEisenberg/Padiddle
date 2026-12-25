@@ -7,8 +7,31 @@ class Screenshots: XCTestCase {
   override func setUp() async throws {
     // In UI tests it is usually best to stop immediately when a failure occurs.
     continueAfterFailure = false
-    // UI tests must launch the application that they test. Doing this in setup will make sure it happens for each test method.
+  }
 
+  func testTakeScreenshots() {
+    if let hinge = XCUIDevice.shared.hinge {
+      // App Store Connect shows screenshots in file name order, so the inner display comes first.
+      for (display, angle) in [("inner", CGFloat.pi), ("outer", 0)] {
+        hinge.angle = angle
+        // Wait for the device to switch displays.
+        sleep(3)
+        takeScreenshots(namePrefix: "\(display)-")
+      }
+    } else {
+      takeScreenshots(namePrefix: "")
+    }
+  }
+
+  func testTakeScreenshotForWebsite() {
+    launchApp()
+    dismissAppleIntelligenceNotification()
+    snapshot("website")
+  }
+}
+
+private extension Screenshots {
+  func launchApp() {
     let app = XCUIApplication()
     setupSnapshot(app)
     app.launch()
@@ -16,22 +39,24 @@ class Screenshots: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
   }
 
-  func testTakeScreenshots() {
+  func takeScreenshots(namePrefix: String) {
+    launchApp()
     dismissAppleIntelligenceNotification()
 
-    snapshot("1")
+    snapshot("\(namePrefix)1")
 
     let app = XCUIApplication()
     let helpButton = app.buttons["helpButton"]
-    XCTAssertTrue(helpButton.exists)
+    XCTAssertTrue(helpButton.waitForExistence(timeout: 30))
     helpButton.tap()
 
-    // Some screenshots miss the load of the web view, resulting
-    // in a blank screen. Sleep to make sure we get it.
+    // The web view loads after the sheet appears, and a screenshot taken too early is blank. The text
+    // can also show up in the accessibility tree slightly before it's drawn, so sleep as well.
+    XCTAssertTrue(app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 60))
     sleep(1)
 
     dismissAppleIntelligenceNotification()
-    snapshot("2")
+    snapshot("\(namePrefix)2")
 
     // n.b. we used to check for the accessibility identifier of the nav bar, but we can't control that in SwiftUI, so it ends up defaulting to the localized name, which is no good for UI tests. Instead, infer the About screen by looking for its Close button.
     let doneButton = app.buttons["aboutViewClose"]
@@ -49,22 +74,9 @@ class Screenshots: XCTestCase {
     app.buttons["colorButton"].tap()
 
     dismissAppleIntelligenceNotification()
-    snapshot("3")
+    snapshot("\(namePrefix)3")
   }
 
-  func testTakeScreenshotForWebsite() {
-    if !iPhone {
-      let colorButton = XCUIApplication().buttons["colorButton"]
-      XCTAssert(colorButton.exists)
-      colorButton.tap()
-    }
-
-    dismissAppleIntelligenceNotification()
-    snapshot("website")
-  }
-}
-
-private extension Screenshots {
   func dismissAppleIntelligenceNotification() {
     let springboardApp = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let appleIntelligenceNotification = springboardApp/*@START_MENU_TOKEN@*/ .staticTexts["Time to experience the new personal intelligence system."]/*[[".otherElements[\"NotificationBody.TopAligned.originalMessage\"].staticTexts",".otherElements",".staticTexts[\"Time to experience the new personal intelligence system.\"]",".staticTexts[\"TextContent.Primary\"]"],[[[-1,3],[-1,2],[-1,1,1],[-1,0]],[[-1,3],[-1,2]]],[1]]@END_MENU_TOKEN@*/ .firstMatch
