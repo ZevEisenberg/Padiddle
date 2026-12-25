@@ -183,7 +183,7 @@ platform :ios do
   lane :screenshotsForWebsite do
     ENV["FASTLANE_SNAPSHOT"] = "YES"
     run_tests(
-      scheme: "Screenshots",
+      scheme: "ScreenshotsForWebsite",
       configuration: "Debug",
       build_for_testing: true,
       derived_data_path: ".build/DerivedData",

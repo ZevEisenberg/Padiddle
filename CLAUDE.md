@@ -30,7 +30,8 @@ Facts to drive the MCP with:
 - **App scheme:** `Padiddle`. Screenshot schemes: `Screenshots`, `ScreenshotsForWebsite`.
 - **Test plans:** `Padiddle` (all three test targets — PadiddleCoreTests, ModelsTests,
   UtilitiesTests), `PadiddleCore` (logic tests only), `SnapshotTestHost` (ModelsTests on the
-  snapshot host app).
+  snapshot host app), `Screenshots` and `ScreenshotsForWebsite` (one UI test each, run by the
+  fastlane lanes).
 - **Destination:** an iOS Simulator. The package declares `.iOS(.v26)` only, so there is no macOS
   or "My Mac" path — a simulator destination is always required.
 - The SwiftPackageList build plugin needs package plugin validation skipped; the fastlane lanes

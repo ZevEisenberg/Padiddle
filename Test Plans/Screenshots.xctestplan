@@ -1,0 +1,40 @@
+{
+  "configurations" : [
+    {
+      "id" : "AC586C10-7F5F-465C-A9C7-82F28705DDBB",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : false,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Padiddle.xcodeproj",
+      "identifier" : "CD8973AB2E2498AA0092247A",
+      "name" : "Padiddle"
+    }
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : false,
+      "selectedTests" : {
+        "suites" : [
+          {
+            "name" : "Screenshots",
+            "testFunctions" : [
+              "takeScreenshots()"
+            ]
+          }
+        ]
+      },
+      "target" : {
+        "containerPath" : "container:Padiddle.xcodeproj",
+        "identifier" : "CD114B6D1CB80066001BBF75",
+        "name" : "Screenshots"
+      }
+    }
+  ],
+  "version" : 1
+}
