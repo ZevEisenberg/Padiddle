@@ -32,6 +32,26 @@ already had to chase one breaking change mid-stream. Switch to an exact tag once
 one. `swift-dependencies` is on `branch: "clocks-2"` only because `TCA26` requires it; move it back to
 a release when `TCA26` does.
 
+## `TestStore.receive` spins forever after an earlier `receive` times out
+
+When a `receive` in a test times out, the next `receive` in that test can busy-loop inside
+`TestCore.receive` at about 98% CPU instead of failing, so one failing test looks like a hung run.
+Seen with `HintFeatureTests` on the TCA 2 beta, only ever after a failure. Next step: a minimal repro
+project, to file upstream.
+
+## Is `Observations` the right way to watch shared state from a feature?
+
+`HintFeature` watches `.isRecording` with `Observations { @MainActor in isRecording }` and
+`dropFirst()`. Before the closure was `@MainActor`, its first read could lose a race with a change,
+which then got dropped as if it were the initial value. Find out whether this is the canonical
+approach, assuming we want to avoid Combine, or whether Sharing or TCA 2 offers something better.
+
+Possible leads for either item, not yet looked into:
+
+- https://github.com/pointfreeco/swift-sharing/issues/243
+- https://github.com/pointfreeco/swift-sharing/pull/232
+- https://github.com/pointfreeco/swift-sharing/discussions/194
+
 ## Drawing turns 90° when moving between the Duo's inner and cover displays (minor)
 
 Folding or unfolding the Duo turns the drawing 90° relative to the hardware. Probably because the
