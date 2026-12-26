@@ -83,7 +83,9 @@ struct HintFeature {
       // Observing `isRecording` is scoped to the feature's lifetime, not to the reminder, so that
       // re-triggering `start` can't stack up duplicate observation loops.
       @SharedReader(.isRecording) var isRecording
-      let obs = Observations { isRecording }
+      // Without `@MainActor`, the first read happens on a background thread. A change that beats it
+      // is mistaken for the initial value and dropped.
+      let obs = Observations { @MainActor in isRecording }
 
       store.addTask {
         for await value in obs.dropFirst() {
