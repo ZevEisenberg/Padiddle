@@ -1,4 +1,5 @@
 import ComposableArchitecture
+import Synchronization
 import Testing
 
 @testable import PadiddleCore
@@ -8,7 +9,7 @@ import Testing
 struct DeviceMotionTests {
   @Test
   func startAndStopWithNoSpin() async throws {
-    let startMotionCallCount = LockIsolated(0)
+    let startMotionCallCount = Mutex(0)
     var stopMotionCallCount = 0
 
     let clock = TestClock()
@@ -17,7 +18,7 @@ struct DeviceMotionTests {
       $0.continuousClock = clock
       $0.deviceMotionClient = .init(
         startMotionUpdates: {
-          startMotionCallCount.withValue { $0 += 1 }
+          startMotionCallCount.withLock { $0 += 1 }
         },
         stopMotionUpdates: {
           stopMotionCallCount += 1
@@ -32,11 +33,11 @@ struct DeviceMotionTests {
       }
     }
 
-    #expect(startMotionCallCount.value == 0)
+    #expect(startMotionCallCount.withLock { $0 } == 0)
     store.send(.start) {
       $0.isMonitoringForSufficientSpin = true
     }
-    #expect(startMotionCallCount.value == 1)
+    #expect(startMotionCallCount.withLock { $0 } == 1)
 
     await clock.advance(by: .seconds(1))
 
@@ -46,7 +47,7 @@ struct DeviceMotionTests {
     }
     #expect(stopMotionCallCount == 1)
 
-    #expect(startMotionCallCount.value == 1) // no change
+    #expect(startMotionCallCount.withLock { $0 } == 1) // no change
 
     try clock.checkSleeps()
   }
@@ -107,8 +108,8 @@ struct DeviceMotionTests {
   /// spin that hides the hints.
   @Test
   func secondStartDoesNotKillTheMonitoringLoop() async throws {
-    let motionToGet = LockIsolated<PadiddleDeviceMotion?>(.zero)
-    let spunSufficientlyCount = LockIsolated(0)
+    let motionToGet = Mutex<PadiddleDeviceMotion?>(.zero)
+    let spunSufficientlyCount = Mutex(0)
 
     let clock = TestClock()
 
@@ -116,11 +117,11 @@ struct DeviceMotionTests {
       $0.continuousClock = clock
       $0.deviceMotionClient.startMotionUpdates = {}
       $0.deviceMotionClient.stopMotionUpdates = {}
-      $0.deviceMotionClient.deviceMotion = { motionToGet.value }
+      $0.deviceMotionClient.deviceMotion = { motionToGet.withLock { $0 } }
     } operation: {
       TestStore(initialState: .init()) {
         DeviceMotionFeature(delegate: { _ in
-          spunSufficientlyCount.withValue { $0 += 1 }
+          spunSufficientlyCount.withLock { $0 += 1 }
         })
       }
     }
@@ -136,14 +137,14 @@ struct DeviceMotionTests {
 
     await clock.advance(by: .seconds(0.5))
 
-    motionToGet.setValue(PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 2))
+    motionToGet.withLock { $0 = PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 2) }
 
     await clock.advance(by: .seconds(1.0 / 60))
 
     store.expect {
       $0.isMonitoringForSufficientSpin = false
     }
-    #expect(spunSufficientlyCount.value == 1)
+    #expect(spunSufficientlyCount.withLock { $0 } == 1)
 
     await clock.advance()
 

@@ -1,5 +1,6 @@
 import ComposableArchitecture
 import Models
+import Synchronization
 import Testing
 
 @testable import PadiddleCore
@@ -123,7 +124,7 @@ struct ToolbarFeatureTests {
 
   @Test
   func eraseConfirmationAsksDelegateToErase() async {
-    let eraseCount = LockIsolated(0)
+    let eraseCount = Mutex(0)
 
     let store = withDependencies {
       $0.continuousClock = ImmediateClock()
@@ -132,7 +133,7 @@ struct ToolbarFeatureTests {
         ToolbarFeature(disableHintsForTesting: true, delegate: { action in
           switch action {
           case .eraseDrawing:
-            eraseCount.withValue { $0 += 1 }
+            eraseCount.withLock { $0 += 1 }
           }
         })
       }
@@ -148,6 +149,6 @@ struct ToolbarFeatureTests {
 
     await store.dismount()
 
-    #expect(eraseCount.value == 1)
+    #expect(eraseCount.withLock { $0 } == 1)
   }
 }

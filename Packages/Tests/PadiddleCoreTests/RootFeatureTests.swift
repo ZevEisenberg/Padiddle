@@ -328,13 +328,13 @@ struct RootFeatureTests {
   @Test
   func spinningHidesSpinPrompt() async {
     let clock = TestClock()
-    let motionToGet = LockIsolated<PadiddleDeviceMotion?>(.zero)
+    let motionToGet = Mutex<PadiddleDeviceMotion?>(.zero)
 
     let store = withDependencies {
       $0.continuousClock = clock
       $0.deviceMotionClient.startMotionUpdates = {}
       $0.deviceMotionClient.stopMotionUpdates = {}
-      $0.deviceMotionClient.deviceMotion = { motionToGet.value }
+      $0.deviceMotionClient.deviceMotion = { motionToGet.withLock { $0 } }
     } operation: {
       TestStore(initialState: RootFeature.State()) {
         RootFeature()
@@ -378,7 +378,7 @@ struct RootFeatureTests {
     }
 
     // The user finally spins the device.
-    motionToGet.setValue(PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 2))
+    motionToGet.withLock { $0 = PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 2) }
 
     await clock.advance(by: .seconds(1.0 / 60))
 
@@ -405,13 +405,13 @@ struct RootFeatureTests {
   @Test
   func spinPromptReturnsOnNextRecording() async {
     let clock = TestClock()
-    let motionToGet = LockIsolated<PadiddleDeviceMotion?>(.zero)
+    let motionToGet = Mutex<PadiddleDeviceMotion?>(.zero)
 
     let store = withDependencies {
       $0.continuousClock = clock
       $0.deviceMotionClient.startMotionUpdates = {}
       $0.deviceMotionClient.stopMotionUpdates = {}
-      $0.deviceMotionClient.deviceMotion = { motionToGet.value }
+      $0.deviceMotionClient.deviceMotion = { motionToGet.withLock { $0 } }
     } operation: {
       TestStore(initialState: RootFeature.State()) {
         RootFeature()
@@ -455,7 +455,7 @@ struct RootFeatureTests {
     }
 
     // The user finally spins the device.
-    motionToGet.setValue(PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 2))
+    motionToGet.withLock { $0 = PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 2) }
 
     await clock.advance(by: .seconds(1.0 / 60))
 
@@ -465,7 +465,7 @@ struct RootFeatureTests {
     }
 
     // The device comes to rest facing away from where it started.
-    motionToGet.setValue(PadiddleDeviceMotion(rotationRateZ: 0, attitudeYaw: 3))
+    motionToGet.withLock { $0 = PadiddleDeviceMotion(rotationRateZ: 0, attitudeYaw: 3) }
 
     store.send(.toolbar(.recordButtonTapped)) {
       $0.toolbar.isRecording = false
@@ -488,7 +488,7 @@ struct RootFeatureTests {
     }
 
     // Spinning hides it again.
-    motionToGet.setValue(PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 3))
+    motionToGet.withLock { $0 = PadiddleDeviceMotion(rotationRateZ: 4, attitudeYaw: 3) }
     await clock.advance(by: .seconds(1.0 / 60))
     store.expect {
       $0.deviceMotion.isMonitoringForSufficientSpin = false
