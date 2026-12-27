@@ -235,7 +235,9 @@ struct DrawingPersistenceFeatureTests {
     await reportScreen(to: store)
     await bitmapContext.fill(CGRect(x: 0, y: 0, width: 5, height: 5), red: 1, green: 0, blue: 0)
 
-    store.send(.scenePhaseChanged(.background))
+    store.send(.scenePhaseChanged(.background)) {
+      $0.toolbar.hint.backgroundedAt = Date(timeIntervalSinceReferenceDate: 0)
+    }
     await store.receive(\.deviceMotion.stop) {
       $0.deviceMotion.isMonitoringForSufficientSpin = false
     }
@@ -275,7 +277,9 @@ struct DrawingPersistenceFeatureTests {
     try await storage.waitForSave(count: 1)
 
     // Already paused, so nothing changes.
-    store.send(.scenePhaseChanged(.background))
+    store.send(.scenePhaseChanged(.background)) {
+      $0.toolbar.hint.backgroundedAt = Date(timeIntervalSinceReferenceDate: 0)
+    }
     await store.receive(\.deviceMotion.stop, timeout: .seconds(1))
 
     await store.dismount()
@@ -313,6 +317,7 @@ struct DrawingPersistenceFeatureTests {
   ) -> TestStore<RootFeature> {
     withDependencies {
       $0.continuousClock = TestClock()
+      $0.date.now = Date(timeIntervalSinceReferenceDate: 0)
       $0.bitmapContextClient = bitmapContext
       $0.drawingStorage = storage.client
       $0.deviceMotionClient.startMotionUpdates = {}

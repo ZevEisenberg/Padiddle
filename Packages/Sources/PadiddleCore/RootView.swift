@@ -32,6 +32,7 @@ struct RootFeature {
   }
 
   @Dependency(\.bitmapContextClient) var bitmapContext
+  @Dependency(\.date.now) var now
   @Dependency(\.deviceMotionClient) var deviceMotion
   @Dependency(\.drawingStorage) var drawingStorage
 
@@ -135,6 +136,12 @@ struct RootFeature {
         if phase != .active, state.toolbar.isRecording {
           state.toolbar.$isRecording.withLock { $0 = false }
           state.drawing.needToMoveNibToNewStartLocation = true
+        }
+
+        if phase == .background {
+          state.toolbar.hint.enteredBackground(at: now)
+        } else if phase == .active {
+          state.toolbar.hint.becameActive(at: now)
         }
 
         store.addTask {

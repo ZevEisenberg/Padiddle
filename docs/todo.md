@@ -2,29 +2,6 @@
 
 Open work and open questions. Finished items move to [done.md](done.md).
 
-## Re-prompt on resume after a completed recording
-
-Once the user has recorded and stopped, `HintFeature.State.hintState` is `.waitToShowSpinPrompt`,
-and the guard in `.onTrigger(store.start)` only restarts the countdown from `.waitToShowRecordPrompt`.
-So foregrounding the app, or dismissing a sheet, will **not** bring the record prompt back for
-someone who used the app earlier and is returning cold.
-
-This matches the behavior on `main`, so it was preserved deliberately during the TCA 2 port rather
-than changed silently. But the app is unintuitive enough that a returning user probably does need
-reminding again — "first tap the spin button, then spin your device."
-
-Open question: what should reset it? Options, roughly in order of how much they change:
-
-- Let `start` also restart from `.waitToShowSpinPrompt` (one-line change to the guard) — but that
-  re-prompts on every sheet dismissal too, which is probably too chatty.
-- Reset to `.waitToShowRecordPrompt` only on foreground, and only after some gap (say, the app was
-  backgrounded for more than a few minutes).
-- Persist "this user has seen the prompts and spun successfully" and stop reminding entirely once
-  they've demonstrated they understand.
-
-`.disabled` isn't enough for the last case: it's in memory, and only lasts until recording next starts
-or stops.
-
 ## Revisit the TCA26 pin
 
 `Packages/Package.swift` pins `TCA26` to `branch: "main"`, which is a moving target — the port

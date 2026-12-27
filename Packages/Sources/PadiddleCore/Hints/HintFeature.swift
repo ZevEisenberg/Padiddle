@@ -1,4 +1,5 @@
 import ComposableArchitecture
+import Foundation
 import SwiftUI
 import Utilities
 
@@ -12,6 +13,9 @@ struct HintFeature {
     /// Screenshot runs start out `disabled`, so a slow one can't catch the record prompt.
     var hintState: HintState = UserDefaults.standard.bool(forKey: "FASTLANE_SNAPSHOT") ? .disabled : .initial
 
+    /// When the app went to the background, or `nil` while it is in the foreground.
+    var backgroundedAt: Date?
+
     enum HintState {
       case initial
       case waitToShowRecordPrompt
@@ -20,6 +24,24 @@ struct HintFeature {
       case promptForSpin
       /// The user has spun enough to not need a prompt, until `isRecording` next changes.
       case disabled
+    }
+
+    mutating func enteredBackground(at date: Date) {
+      backgroundedAt = backgroundedAt ?? date
+    }
+
+    /// Someone returning after a while may have forgotten how to start, so let the next `start` remind
+    /// them even if they have recorded before.
+    mutating func becameActive(at date: Date) {
+      guard let backgroundedAt else {
+        return
+      }
+      self.backgroundedAt = nil
+
+      let timeAway: Duration = .seconds(date.timeIntervalSince(backgroundedAt))
+      if hintState == .waitToShowSpinPrompt, timeAway >= Design.timeAwayBeforeRemindingAgain {
+        hintState = .waitToShowRecordPrompt
+      }
     }
   }
 
@@ -32,6 +54,7 @@ struct HintFeature {
   }
 
   enum Design {
+    static let timeAwayBeforeRemindingAgain: Duration = .seconds(5 * 60)
     static let waitForRecordTimeout: Duration = .seconds(5)
     static let waitForSpinTimeout: Duration = .seconds(3)
   }

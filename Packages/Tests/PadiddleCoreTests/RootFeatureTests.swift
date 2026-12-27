@@ -1,5 +1,6 @@
 import ComposableArchitecture
 import CoreGraphics.CGBase
+import Foundation
 import Models
 import Synchronization
 import Testing
@@ -395,6 +396,86 @@ struct RootFeatureTests {
     await store.receive(\.deviceMotion.stop)
     await store.receive(\.toolbar.hint.isRecordingChanged, timeout: .seconds(1)) {
       $0.toolbar.hint.hintState = .waitToShowSpinPrompt
+    }
+
+    await store.dismount()
+  }
+
+  /// Someone who has recorded before is reminded how to start only after a long enough absence.
+  ///
+  /// Serialized because a test's cases share one in-memory `isRecording`.
+  @Test(.serialized, arguments: [
+    (timeAway: HintFeature.Design.timeAwayBeforeRemindingAgain - .seconds(1), remindsAgain: false),
+    (timeAway: HintFeature.Design.timeAwayBeforeRemindingAgain, remindsAgain: true),
+  ])
+  func recordPromptAfterTimeAway(timeAway: Duration, remindsAgain: Bool) async {
+    let clock = TestClock()
+    let leftAt = Date(timeIntervalSinceReferenceDate: 0)
+    let now = Mutex(leftAt)
+
+    let store = withDependencies {
+      $0.continuousClock = clock
+      $0.date = DateGenerator { now.withLock { $0 } }
+      $0.deviceMotionClient.startMotionUpdates = {}
+      $0.deviceMotionClient.stopMotionUpdates = {}
+      $0.deviceMotionClient.deviceMotion = { nil }
+    } operation: {
+      TestStore(initialState: RootFeature.State()) {
+        RootFeature()
+      } changes: {
+        // Mounting the toolbar starts the hint reminder.
+        $0.toolbar.hint.hintState = .waitToShowRecordPrompt
+      }
+    }
+
+    store.send(.toolbar(.recordButtonTapped)) {
+      $0.toolbar.isRecording = true
+    }
+    await store.receive(\.toolbar.hint.isRecordingChanged, timeout: .seconds(1)) {
+      $0.toolbar.hint.hintState = .waitToShowSpinPrompt
+    }
+    await store.receive(\.deviceMotion.recordingStarted, timeout: .seconds(1)) {
+      $0.deviceMotion.isMonitoringForSufficientSpin = true
+    }
+    store.send(.toolbar(.recordButtonTapped)) {
+      $0.toolbar.isRecording = false
+    }
+    await store.receive(\.toolbar.hint.isRecordingChanged, timeout: .seconds(1))
+
+    store.send(.scenePhaseChanged(.background)) {
+      $0.toolbar.hint.backgroundedAt = leftAt
+    }
+    await store.receive(\.deviceMotion.stop, timeout: .seconds(1)) {
+      $0.deviceMotion.isMonitoringForSufficientSpin = false
+    }
+
+    now.withLock { $0 = leftAt.addingTimeInterval(timeAway / .seconds(1)) }
+
+    // Returning passes through `.inactive`, which must not lose track of the time away.
+    store.send(.scenePhaseChanged(.inactive))
+    await store.receive(\.deviceMotion.stop, timeout: .seconds(1))
+    store.send(.scenePhaseChanged(.active)) {
+      $0.toolbar.hint.backgroundedAt = nil
+      if remindsAgain {
+        $0.toolbar.hint.hintState = .waitToShowRecordPrompt
+      }
+    }
+    await store.receive(\.deviceMotion.start, timeout: .seconds(1)) {
+      $0.deviceMotion.isMonitoringForSufficientSpin = true
+    }
+
+    // When not reminding, an unexpected `showRecordPrompt` would fail the exhaustive store.
+    await clock.advance(by: HintFeature.Design.waitForRecordTimeout)
+    if remindsAgain {
+      await store.receive(\.toolbar.hint.showRecordPrompt, timeout: .seconds(1)) {
+        $0.toolbar.hint.hintState = .promptForRecord
+      }
+    }
+
+    // tear down
+    store.send(.scenePhaseChanged(.inactive))
+    await store.receive(\.deviceMotion.stop, timeout: .seconds(1)) {
+      $0.deviceMotion.isMonitoringForSufficientSpin = false
     }
 
     await store.dismount()
