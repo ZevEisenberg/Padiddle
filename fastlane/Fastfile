@@ -256,6 +256,7 @@ platform :ios do
       force: true,
       skip_metadata: false,
       skip_screenshots: false,
+      overwrite_screenshots: true, # a new version starts with the previous version's screenshots
       skip_binary_upload: false,
       precheck_include_in_app_purchases: false # precheck can't check these with an API key, and fails if asked to
     )
