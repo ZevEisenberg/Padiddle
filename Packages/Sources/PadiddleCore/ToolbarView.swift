@@ -211,6 +211,8 @@ struct ToolbarView: View {
                 ) { store in
                   ColorPickerView(store: store)
                     .frame(minWidth: 320)
+                    // The default glass lets the drawing tint the color swatches.
+                    .presentationBackground(Color(.systemBackground))
                 }
             }
 
@@ -301,6 +303,7 @@ private extension ToolbarView {
       .accessibilityHint(Text(.eraseDrawing))
       .padding()
       .presentationCompactAdaptation(.popover)
+      .presentationBackground(Color(.systemBackground))
     }
   }
 
