@@ -2,16 +2,6 @@
 
 Open work and open questions. Finished items move to [done.md](done.md).
 
-## Tag the 3.1 release once Apple approves it
-
-The 3.1 build was uploaded on 2026-12-27. When it's approved, tag these commits `3.1`, whatever has
-landed on `main` since, and push the tags. Earlier release tags are lightweight.
-
-- Padiddle: `86ee4b7cab6e3a67f57fec65e874dc0238dc7fe0`
-- `padiddle-metadata`: `109ec4e49f8149504e5f5a8e4f98e0527c770f5c`
-
-If Apple rejects this build and another one ships, tag the commits that one was built from instead.
-
 ## Keep the full fastlane log of every run
 
 fastlane's console output is only in the terminal, so once that's gone there's no way to look into an
